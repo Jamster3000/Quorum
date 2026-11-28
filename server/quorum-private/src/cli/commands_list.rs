@@ -4,7 +4,8 @@
 //! command registry; the table below registers the commands that only the
 //! private (self-hosted) server has.
 
-use quorum_core::cli::commands::server::{db_delete, login};
+use quorum_core::cli::commands::db::db_delete;
+use quorum_core::cli::commands::server::login;
 use quorum_core::cli::registry::CommandDef;
 
 /// Source of truth for commands
