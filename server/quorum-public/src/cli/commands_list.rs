@@ -4,8 +4,9 @@
 //! command registry; the table below registers the commands that only the
 //! public server has.
 
-use super::commands::{config, server, test, user};
-use quorum_core::cli::commands::server::{db_delete, login};
+use super::commands::{server, test, user};
+use quorum_core::cli::commands::db;
+use quorum_core::cli::commands::server::login;
 use quorum_core::cli::registry::CommandDef;
 
 /// Source of truth for commands
@@ -23,16 +24,23 @@ pub static PUBLIC_COMMANDS: &[CommandDef] = &[
     quorum_core::cmd!(
         "config:config",
         "Views or updates the server configuration.",
-        "With `show`, prints the full configuration. With a key and a value, updates that setting and persists it to secrets.enc.",
-        "config [show | <key> <value>]",
+        "With no arguments or `show`, prints the full configuration. With `keys`, lists every configuration key with its description and default. With a key, prints that key's current value and details. With a key and a value, updates that setting and persists it to secrets.enc.",
+        "config [show | keys | <key> [<value>]]",
         false,
         true,
         &[
             ("show", "Prints the full configuration"),
-            ("key", "The config key to update, e.g. server_host"),
-            ("value", "The new value for the key"),
+            (
+                "keys",
+                "Lists all configuration keys with descriptions and defaults"
+            ),
+            ("key", "The config key to view or update, e.g. server_host"),
+            (
+                "value",
+                "The new value for the key; omit it to just view the key"
+            ),
         ],
-        config::config
+        quorum_core::cli::commands::config::config
     ),
     quorum_core::cmd!(
         "server:login",
@@ -62,7 +70,30 @@ pub static PUBLIC_COMMANDS: &[CommandDef] = &[
         true,
         true,
         &[],
-        db_delete
+        db::db_delete
+    ),
+    quorum_core::cmd!(
+        "user:list",
+        "Lists user accounts.",
+        "Prints all user accounts with their ID, username, email, creation date, and status. An optional search term filters by ID, username, or email, matched as a case-insensitive substring.",
+        "user:list [search]",
+        true,
+        true,
+        &[(
+            "search",
+            "Optional term matched against ID, username, or email"
+        )],
+        user::list
+    ),
+    quorum_core::cmd!(
+        "user:show",
+        "Shows the full details of one user account.",
+        "Resolves the search term against IDs, usernames, and emails, then prints every non-sensitive field of the matching user. If several users match, they are listed so you can narrow the search. Sensitive fields (password hash, 2FA secret, backup codes) are never displayed.",
+        "user:show <id | username | email>",
+        true,
+        true,
+        &[("search", "The ID, username, or email of the user to show")],
+        user::show
     ),
     quorum_core::cmd!(
         "user:delete",

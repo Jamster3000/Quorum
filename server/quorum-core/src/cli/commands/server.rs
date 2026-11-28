@@ -400,10 +400,21 @@ async fn perform_reset(passphrase: &str) -> Result<(), Box<dyn std::error::Error
     Ok(())
 }
 
-/// Handler for `db:delete`.
+/// Shows the server version
+///
+/// Prints the Quorum server version from the crate metadata, captured at
+/// build time.
 ///
 /// # Arguments
-/// * `ctx` - The command context, providing the shutdown channel.
-pub async fn db_delete(ctx: CmdCtx) {
-    confirm_and_delete(&ctx.shutdown_tx).await;
+/// * `_ctx` - The command context (unused).
+///
+/// # Example
+/// ```rust,ignore
+/// version(_ctx).await;
+/// ```
+pub async fn version(_ctx: CmdCtx) {
+    println!(
+        "{}",
+        format!("Quorum server v{}", env!("CARGO_PKG_VERSION")).green()
+    );
 }

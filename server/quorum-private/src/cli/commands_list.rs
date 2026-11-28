@@ -4,8 +4,8 @@
 //! command registry; the table below registers the commands that only the
 //! private (self-hosted) server has.
 
-use crate::cli::commands::config;
-use quorum_core::cli::commands::server::{db_delete, login};
+use quorum_core::cli::commands::db::db_delete;
+use quorum_core::cli::commands::server::login;
 use quorum_core::cli::registry::CommandDef;
 
 /// Source of truth for commands
@@ -23,16 +23,23 @@ pub static PRIVATE_COMMANDS: &[CommandDef] = &[
     quorum_core::cmd!(
         "config:config",
         "Views or updates the server configuration.",
-        "With `show`, prints the full configuration. With a key and a value, updates that setting and persists it to secrets.enc.",
-        "config [show | <key> <value>]",
+        "With no arguments or `show`, prints the full configuration. With `keys`, lists every configuration key with its description and default. With a key, prints that key's current value and details. With a key and a value, updates that setting and persists it to secrets.enc.",
+        "config [show | keys | <key> [<value>]]",
         false,
         true,
         &[
             ("show", "Prints the full configuration"),
-            ("key", "The config key to update, e.g. server_host"),
-            ("value", "The new value for the key"),
+            (
+                "keys",
+                "Lists all configuration keys with descriptions and defaults"
+            ),
+            ("key", "The config key to view or update, e.g. server_host"),
+            (
+                "value",
+                "The new value for the key; omit it to just view the key"
+            ),
         ],
-        config::config
+        quorum_core::cli::commands::config::config
     ),
     quorum_core::cmd!(
         "server:login",

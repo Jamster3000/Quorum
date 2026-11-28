@@ -4,7 +4,7 @@
 //! Commands themselves are defined in `registry.rs` and implemented in
 //! `server.rs`, `db.rs` and `help.rs`.
 
-use super::commands::{db, help, server};
+use super::commands::{config, db, help, server};
 use crate::cli::registry::CommandDef;
 
 /// Source of truth for commands
@@ -29,6 +29,36 @@ pub static CORE_COMMANDS: &[CommandDef] = &[
         false,
         &[("command", "Optional command to look up, e.g. server:status")],
         help::help
+    ),
+    crate::cmd!(
+        "config:reload",
+        "Reloads the configuration from secrets.enc without a restart.",
+        "Prompts for the server passphrase, re-reads secrets.enc, and applies the loaded values immediately. Changes made through `config <key> <value>` are already live, so this is mainly for edits made to the file outside the running server.",
+        "config:reload",
+        false,
+        true,
+        &[],
+        config::reload
+    ),
+    crate::cmd!(
+        "config:reset",
+        "Resets a configuration key to its default value.",
+        "Looks up the key's default in the config schema, applies it, and persists it to secrets.enc. Run `config keys` to see all valid keys and their defaults.",
+        "config:reset <key>",
+        false,
+        true,
+        &[("key", "The config key to reset, e.g. server_port")],
+        config::reset
+    ),
+    crate::cmd!(
+        "server:version",
+        "Shows the server version.",
+        "Prints the Quorum server version, taken from the crate metadata at build time.",
+        "server:version",
+        false,
+        false,
+        &[],
+        server::version
     ),
     crate::cmd!(
         "server:status",
