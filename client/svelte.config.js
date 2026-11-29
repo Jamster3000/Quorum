@@ -10,7 +10,9 @@ const config = {
             $lib: "src/lib",
             $components: "src/components",
             $utils: "src/lib/utils",
-            $stores: "src/lib/stores"
+            $stores: "src/lib/stores",
+            $types: "src/lib/types",
+            $api: "src/lib/api"
         },
     },
 };

@@ -10,8 +10,9 @@
  * server in mind.
  */
 
-import { getAuthStore, getRefreshToken, getUserId } from '$lib/stores/authStore';
-import { invoke } from '@tauri-apps/api/core';
+import {getAuthStore, getRefreshToken, getUserId} from '$lib/stores/authStore';
+import * as api from "$api/index";
+import type {RefreshTokens} from "$types/tokens";
 
 let lastCheckTime = 0;
 const CHECK_DEBOUNCE_MS = 1000;
@@ -95,15 +96,8 @@ export async function refreshAccessToken(): Promise<boolean> {
         return false;
     }
 
-    console.log('→ Attempting to refresh access token...');
-
     try {
-        const result = await invoke<{
-            success: boolean;
-            message: string;
-            access_token?: string;
-            refresh_token?: string;
-        }>('refresh_token', { refreshToken, userId });
+        const result: RefreshTokens = await api.refresh_tokens(refreshToken, userId);
 
         if (result.success && result.access_token) {
             const store = await getAuthStore();
@@ -112,7 +106,6 @@ export async function refreshAccessToken(): Promise<boolean> {
                 await store.set('refresh_token', result.refresh_token);
             }
             await store.save();
-            console.log('✓ Access token refreshed successfully');
             return true;
         } else {
             console.error('✗ Refresh failed:', result.message);
@@ -166,10 +159,8 @@ export async function isTokenValid(): Promise<boolean> {
         console.log(`Token expires at: ${new Date(expiresAt).toISOString()}, now: ${new Date(now).toISOString()}`);
 
         if (expiresAt - now < buffer) {
-            console.log('→ Token expiring soon, refreshing...');
             return await refreshAccessToken();
         }
-        console.log('✓ Token still valid');
         return true;
     } catch (e) {
         console.error('✗ Error decoding token:', e);
