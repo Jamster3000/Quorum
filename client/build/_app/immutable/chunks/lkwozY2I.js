@@ -1,1 +1,0 @@
-import"./kO0jSyK5.js";import{i as s}from"./l_3dslLd.js";import{p as m,o as f,a as n}from"./CTN0dgPh.js";import{p as t}from"./Pjf9qwjB.js";import{i as a}from"./BVPZOMjj.js";import{g as e}from"./VI00rVg4.js";function I(p,o){m(o,!1);let i=t(o,"redirectTo",8,"/home"),r=t(o,"shouldBeLoggedIn",8,!1);f(async()=>{r()?await a()||e(i()):await a()&&e(i())}),s(),n()}export{I as A};
