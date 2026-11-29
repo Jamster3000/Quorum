@@ -36,7 +36,7 @@
 
 @font-face {
     font-family: 'Outfit';
-    src: url('/fonts/Outfit.woff2') format('woff2');
+    src: url('./lib/fonts/Outfit.woff2') format('woff2');
     font-display: swap;
 }
 
