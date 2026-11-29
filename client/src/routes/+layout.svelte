@@ -10,25 +10,25 @@
     import Titlebar from '$components/app/Titlebar.svelte';
 
     onMount(() => {
-  listen('auth:token-expired', async () => {
-    const refreshed = await refreshAccessToken();
-    if (!refreshed) {
-      await clearAuthStore();
-      goto('/login?from=expired');
-    }
-  });
+        listen('auth:token-expired', async () => {
+            const refreshed = await refreshAccessToken();
+            if (!refreshed) {
+                await clearAuthStore();
+                goto('/login?from=expired');
+            }
+        });
 
-  listen('auth:refresh-failed', async () => {
-    await clearAuthStore();
-    goto('/login?from=expired');
-  });
-});
+        listen('auth:refresh-failed', async () => {
+            await clearAuthStore();
+            goto('/login?from=expired');
+        });
+    });
 </script>
 
-<Titlebar />
+<Titlebar/>
 
 {#key $navigating?.to?.url.pathname}
-  <div in:fade={{ duration: 550 }}>
-    <slot />
-  </div>
+    <div in:fade={{ duration: 550 }}>
+        <slot/>
+    </div>
 {/key}
