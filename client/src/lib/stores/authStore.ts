@@ -5,7 +5,7 @@
  * in Tauri Store.
  */
 
-import { Store } from '@tauri-apps/plugin-store';
+import {Store} from '@tauri-apps/plugin-store';
 
 let storeInstance: Store | null = null;
 
@@ -20,7 +20,7 @@ let storeInstance: Store | null = null;
  * @returns Promise<Store> - The instance of the store.
  * 
  * @example
- * ```typescript
+ * ```TypeScript
  * const store = await getAuthStore();
  * ```
  */
@@ -41,7 +41,7 @@ export async function getAuthStore(): Promise<Store> {
  * @throws {Error} If the store operation fails (e.g., I/O error).
  * 
  * @example
- * ```typescript
+ * ```TypeScript
  * const accessToken = await getAccessToken();
  * ```
  */
@@ -65,7 +65,7 @@ export async function getAccessToken(): Promise<string | null> {
  * @throws {Error} If the store operation fails (e.g., I/O error).
  * 
  * @example
- * ```Typescript
+ * ```TypeScript
  * const refreshToken = await getRefreshToken();
  * ```
  */
@@ -89,7 +89,7 @@ export async function getRefreshToken(): Promise<string | null> {
  * @throws {Error} If the store operation fails (e.g., I/O error).
  * 
  * @example
- * ```typescript
+ * ```TypeScript
  * const userId = await getUserId();
  * ```
  */
@@ -113,7 +113,7 @@ export async function getUserId(): Promise<string | null> {
  * @throws {Error} If the store operation fails (e.g., I/O error).
  * 
  * @example
- * ```Typescript
+ * ```TypeScript
  * const username = await getUsername();
  * ```
  */
@@ -139,7 +139,7 @@ export async function getUsername(): Promise<string | null> {
  * @throws {Error} If the store operation fails (e.g., I/O error).
  * 
  * @example 
- * ```typescript
+ * ```TypeScript
  * await setAuthStoreValues('accessToken123', 'refreshToken456','userId789', 'usernameExample');
  * ```
  */
@@ -156,7 +156,6 @@ export async function setAuthStoreValues(
         await store.set('user_id', userId);
         await store.set('username', username);
         await store.save();
-        console.log('Tokens saved to store');
     } catch (error) {
         console.error('Failed to set tokens:', error);
         throw error;

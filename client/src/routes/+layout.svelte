@@ -1,7 +1,7 @@
 <script lang="ts">
     import '../app.css';
     import {fade} from 'svelte/transition';
-    import {navigating} from '$app/stores';
+    import {page} from '$app/state';
     import {listen} from '@tauri-apps/api/event';
     import {refreshAccessToken} from '$lib/utils/auth';
     import {clearAuthStore} from '$lib/stores/authStore';
@@ -10,25 +10,25 @@
     import Titlebar from '$components/app/Titlebar.svelte';
 
     onMount(() => {
-  listen('auth:token-expired', async () => {
-    const refreshed = await refreshAccessToken();
-    if (!refreshed) {
-      await clearAuthStore();
-      goto('/login?from=expired');
-    }
-  });
+        listen('auth:token-expired', async () => {
+            const refreshed = await refreshAccessToken();
+            if (!refreshed) {
+                await clearAuthStore();
+                goto('/login?from=expired');
+            }
+        });
 
-  listen('auth:refresh-failed', async () => {
-    await clearAuthStore();
-    goto('/login?from=expired');
-  });
-});
+        listen('auth:refresh-failed', async () => {
+            await clearAuthStore();
+            goto('/login?from=expired');
+        });
+    });
 </script>
 
-<Titlebar />
+<Titlebar/>
 
-{#key $navigating?.to?.url.pathname}
-  <div in:fade={{ duration: 550 }}>
-    <slot />
-  </div>
+{#key page.url.pathname}
+    <div in:fade={{ duration: 300 }}>
+        <slot/>
+    </div>
 {/key}

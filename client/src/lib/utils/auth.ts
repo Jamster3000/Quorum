@@ -3,15 +3,16 @@
  * 
  * Provides utilities for checking login status, managing access tokens,
  * and detecting token expiry with automatic refresh capability. 
- * Integrates with the Tauri Store for persistant (secure) token storage.
+ * Integrates with the Tauri Store for persistent (secure) token storage.
  * 
- * Please note as of now, the refresh and access token expiry and refesh
+ * Please note as of now, the refresh and access token expiry and refresh
  * do not work. This is a bigger job that is needed to be done with the 
  * server in mind.
  */
 
-import { getAuthStore, getRefreshToken, getUserId } from '$lib/stores/authStore';
-import { invoke } from '@tauri-apps/api/core';
+import {getAuthStore, getRefreshToken, getUserId} from '$lib/stores/authStore';
+import * as api from "$api/index";
+import type {RefreshTokens} from "$types/tokens";
 
 let lastCheckTime = 0;
 const CHECK_DEBOUNCE_MS = 1000;
@@ -26,7 +27,7 @@ const CHECK_DEBOUNCE_MS = 1000;
  * @throws {Error} If the store operation fails (e.g., I/O error).
  *
  * @example
- * ```typescript
+ * ```TypeScript
  * if (await isLoggedIn()) {
  *   goto('/home');
  * } else {
@@ -54,7 +55,7 @@ export async function isLoggedIn() {
  * @returns The stored access token string, or null if not found.
  *
  * @example
- * ```typescript
+ * ```TypeScript
  * const token = await getAccessToken();
  * if (token) {
  *   // Use token in API requests
@@ -95,15 +96,8 @@ export async function refreshAccessToken(): Promise<boolean> {
         return false;
     }
 
-    console.log('→ Attempting to refresh access token...');
-
     try {
-        const result = await invoke<{
-            success: boolean;
-            message: string;
-            access_token?: string;
-            refresh_token?: string;
-        }>('refresh_token', { refreshToken, userId });
+        const result: RefreshTokens = await api.refresh_tokens(refreshToken, userId);
 
         if (result.success && result.access_token) {
             const store = await getAuthStore();
@@ -112,7 +106,6 @@ export async function refreshAccessToken(): Promise<boolean> {
                 await store.set('refresh_token', result.refresh_token);
             }
             await store.save();
-            console.log('✓ Access token refreshed successfully');
             return true;
         } else {
             console.error('✗ Refresh failed:', result.message);
@@ -137,7 +130,7 @@ export async function refreshAccessToken(): Promise<boolean> {
  * @returns true if the token is valid and not expiring soon, false otherwise.
  *
  * @example
- * ```typescript
+ * ```TypeScript
  * const valid = await isTokenValid();
  * if (!valid) {
  *   // Token is invalid or will expire soon; user should be logged out
@@ -151,7 +144,6 @@ export async function isTokenValid(): Promise<boolean> {
     const accessToken = await store.get<string>('access_token');
 
     if (!accessToken) {
-        console.log('✗ No access token found');
         return false;
     }
 
@@ -163,13 +155,9 @@ export async function isTokenValid(): Promise<boolean> {
         const now = Date.now();
         const buffer = 5 * 60 * 1000;
 
-        console.log(`Token expires at: ${new Date(expiresAt).toISOString()}, now: ${new Date(now).toISOString()}`);
-
         if (expiresAt - now < buffer) {
-            console.log('→ Token expiring soon, refreshing...');
             return await refreshAccessToken();
         }
-        console.log('✓ Token still valid');
         return true;
     } catch (e) {
         console.error('✗ Error decoding token:', e);
