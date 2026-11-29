@@ -1,12 +1,12 @@
 <script lang="ts">
-  import {IconHexagonFilled} from '@tabler/icons-svelte-runes';
-  import {openUrl} from '@tauri-apps/plugin-opener';
-  import {goto} from '$app/navigation';
+    import {IconHexagonFilled} from '@tabler/icons-svelte-runes';
+    import {openUrl} from '@tauri-apps/plugin-opener';
+    import {goto} from '$app/navigation';
 
-  import Nav from '$components/ui/Nav.svelte';
-  import Button from '$components/ui/Button.svelte';
+    import Nav from '$components/ui/Nav.svelte';
+    import Button from '$components/ui/Button.svelte';
 
-  const navLinks = [
+    const navLinks = [
         {label: 'Features', href: '/features'},
         {label: 'Self-host', href: '/selfhost'},
         {label: 'Documentation', href: 'https://jamster3000.github.io/Quorum/'},
@@ -32,7 +32,7 @@
 </script>
 
 <header class="header">
-    <a href="/client/static" class="header-logo">
+    <a href="/" class="header-logo">
         <IconHexagonFilled size={28} color="var(--primary-colour)"/>
         <span>Quorum</span>
     </a>

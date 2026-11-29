@@ -8,6 +8,7 @@
     import {IconArrowLeft, IconHexagonFilled} from '@tabler/icons-svelte-runes';
     import * as api from "$api/index";
     import type {SignupSuccess} from "$types/auth";
+    import Auth from '$lib/utils/Auth.svelte';
 
     let username = '';
     let email = '';
@@ -76,6 +77,8 @@
     }
 </script>
 
+<Auth redirectTo="/home" shouldBeLoggedIn={false}/>
+
 <main class="page">
     <a href="/" class="back-link">
         <IconArrowLeft size={20}/>
@@ -90,7 +93,9 @@
 
         <Card padding="xlarge" center={false}>
             <form class="form" on:submit|preventDefault={handleSubmit}>
-
+                {#if formError}
+                    <div class="form-error">{formError}</div>
+                {/if}
                 {#if errors.form}
                     <div class="form-error">{errors.form}</div>
                 {/if}
@@ -142,7 +147,7 @@
                     I agree to the <a href="/terms">Terms of Service</a>
                 </Checkbox>
 
-                <Button variant="primary" type="submit" fontSize="medium">Create account</Button>
+                <Button variant="primary" type="submit" fontSize="medium" disabled={loading}>Create account</Button>
 
                 <p class="login-link">Already have an account? <a href="/login">Log in</a></p>
 

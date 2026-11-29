@@ -144,7 +144,6 @@ export async function isTokenValid(): Promise<boolean> {
     const accessToken = await store.get<string>('access_token');
 
     if (!accessToken) {
-        console.log('✗ No access token found');
         return false;
     }
 
@@ -155,8 +154,6 @@ export async function isTokenValid(): Promise<boolean> {
         const expiresAt = payload.exp * 1000;
         const now = Date.now();
         const buffer = 5 * 60 * 1000;
-
-        console.log(`Token expires at: ${new Date(expiresAt).toISOString()}, now: ${new Date(now).toISOString()}`);
 
         if (expiresAt - now < buffer) {
             return await refreshAccessToken();

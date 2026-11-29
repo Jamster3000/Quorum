@@ -28,7 +28,7 @@
 <Titlebar/>
 
 {#key navigating.to?.url.pathname}
-    <div in:fade={{ duration: 550 }}>
+    <div in:fade={{ duration: 300 }}>
         <slot/>
     </div>
 {/key}

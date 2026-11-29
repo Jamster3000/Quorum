@@ -11,11 +11,12 @@
     import Dialog from '$components/ui/Popup.svelte';
     import * as api from "$api/index";
     import type {LoginSuccess} from "$types/auth";
+    import Auth from "$lib/utils/Auth.svelte";
 
     let username_or_email = '';
     let password = '';
     let formError = '';
-    let loading: boolean = false
+    let loading: boolean = false;
     let errorMessage = '';
     let showAlert = false;
     let alertType: 'error' | 'success' | 'info' | 'warning' | undefined = 'error';
@@ -61,9 +62,6 @@
             ) {
                 backupCodes = parsedCodes;
                 showNoEmailPopup = true;
-
-
-                console.log('Popup state:', showNoEmailPopup);
             }
         } catch (error) {
             console.error('Could not parse backup codes:', error);
@@ -165,6 +163,8 @@
     }
 
 </script>
+
+<Auth redirectTo="/home" shouldBeLoggedIn={false}/>
 
 <main class="page">
 
