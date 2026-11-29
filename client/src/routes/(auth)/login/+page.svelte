@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {page} from '$app/stores';
+    import {page} from '$app/state';
     import {goto} from '$app/navigation';
     import Alert from '$components/ui/Alert.svelte';
     import Card from '$components/ui/Card.svelte';
@@ -14,10 +14,8 @@
 
     let username_or_email = '';
     let password = '';
-    let confirmPassword = '';
-    let agreedToTerms = false;
     let formError = '';
-    let loading = false;
+    let loading: boolean = false
     let errorMessage = '';
     let showAlert = false;
     let alertType: 'error' | 'success' | 'info' | 'warning' | undefined = 'error';
@@ -26,27 +24,21 @@
     let backupCodes: string[] = [];
     let copyButtonText = 'Copy';
 
-    $: fromSignup = $page.url.searchParams.get('created') === '1';
-    $: fromPage = $page.url.searchParams.get('from') || null;
+    $: fromSignup = page.url.searchParams.get('created') === '1';
+    $: fromPage = page.url.searchParams.get('from') || null;
 
     let errors = {
         username_or_email: '',
-        email: '',
         password: '',
-        confirmPassword: '',
-        terms: '',
         form: '',
     };
 
     onMount(() => {
         const accountWasCreated =
-            $page.url.searchParams.get('created') === '1';
+            page.url.searchParams.get('created') === '1';
 
         const accountHasNoEmail =
-            $page.url.searchParams.get('noEmail') === '1';
-
-        console.log('Login accountWasCreated:', accountWasCreated);
-        console.log('Login accountHasNoEmail:', accountHasNoEmail);
+            page.url.searchParams.get('noEmail') === '1';
 
         if (!accountWasCreated || !accountHasNoEmail) {
             return;

@@ -8,7 +8,7 @@
 <Header />
 
 <main class="page">
-	<p> Successfull connection to features</p>
+	<p> Successfully connection to features</p>
 </main>
 
 <Footer />

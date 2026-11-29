@@ -8,7 +8,7 @@
 <Header />
 
 <main class="page">
-	<p> Successfull connection to selfhost</p>
+	<p> Successfully connection to selfhost</p>
 </main>
 
 <Footer />

@@ -3,73 +3,73 @@
     import {quintOut} from 'svelte/easing';
 
     export let isOpen = false;
-  export let fullscreen = false;
-  export let onClose: (() => void) | undefined = undefined;
-  export let closeOnBackdrop = false;
+    export let fullscreen = false;
+    export let onClose: (() => void) | undefined = undefined;
+    export let closeOnBackdrop = false;
 
-  /**
-   * Handles user clicking on the popup backdrop
-   * 
-   * If closeOnBackdrop is true, clicking on the backdrop will close the popup.
-   * 
-   * @param e - The mouse event triggered by the click
-   */
-  function handleBackdropClick(e: MouseEvent) {
-    if (closeOnBackdrop && e.target === e.currentTarget) {
-      isOpen = false;
-      onClose?.();
+    /**
+     * Handles user clicking on the popup backdrop
+     *
+     * If closeOnBackdrop is true, clicking on the backdrop will close the popup.
+     *
+     * @param e - The mouse event triggered by the click
+     */
+    function handleBackdropClick(e: MouseEvent) {
+        if (closeOnBackdrop && e.target === e.currentTarget) {
+            isOpen = false;
+            onClose?.();
+        }
     }
-  }
 </script>
 
 {#if isOpen}
-  <div
-      class="dialog-backdrop"
-      class:fullscreen
-      on:click={handleBackdropClick}
-      data-testid="popup-backdrop"
-      role="presentation"
-      tabindex="-1"
-      transition:fade={{ duration: 500 }}
-    >
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div
-      class="dialog-container"
-      on:click={handleBackdropClick}
-      transition:fly={{ y: 20, duration: 300, easing: quintOut }}
+            class="dialog-backdrop"
+            class:fullscreen
+            on:click={handleBackdropClick}
+            data-testid="popup-backdrop"
+            role="presentation"
+            tabindex="-1"
+            transition:fade={{ duration: 500 }}
     >
-      <slot />
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <div
+                class="dialog-container"
+                on:click={handleBackdropClick}
+                transition:fly={{ y: 20, duration: 300, easing: quintOut }}
+        >
+            <slot/>
+        </div>
     </div>
-  </div>
 {/if}
 
 <style>
-  .dialog-backdrop {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: calc(var(--titlebar-height, 0px) + var(--header-height, 0px));
-    bottom: var(--footer-height, 0px);
-    background: rgba(0, 0, 0, 0.4);
-    z-index: 1000;
-  }
+    .dialog-backdrop {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: calc(var(--titlebar-height, 0px) + var(--header-height, 0px));
+        bottom: var(--footer-height, 0px);
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 1000;
+    }
 
-  .dialog-backdrop.fullscreen {
-    top: var(--titlebar-height, 0px);
-    bottom: 0;
-  }
+    .dialog-backdrop.fullscreen {
+        top: var(--titlebar-height, 0px);
+        bottom: 0;
+    }
 
-  .dialog-container {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    background: transparent;
-    padding: var(--page-padding);
-    margin: 0;
-    overflow: visible;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+    .dialog-container {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        background: transparent;
+        padding: var(--page-padding);
+        margin: 0;
+        overflow: visible;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
 </style>

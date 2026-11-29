@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "default-src null"
+      "csp": null
     }
   },
   "bundle": {

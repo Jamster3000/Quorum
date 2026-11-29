@@ -15,7 +15,7 @@
     let confirmPassword = '';
     let agreedToTerms = false;
     let formError = '';
-    let loading = false;
+    let loading: boolean = false;
     let errorMessage = '';
     let showAlert = false;
     let alertType: 'error' | 'success' | 'info' | 'warning' | undefined = 'error';
