@@ -1,7 +1,7 @@
 <script lang="ts">
     import '../app.css';
     import {fade} from 'svelte/transition';
-    import {navigating} from '$app/state';
+    import {page} from '$app/state';
     import {listen} from '@tauri-apps/api/event';
     import {refreshAccessToken} from '$lib/utils/auth';
     import {clearAuthStore} from '$lib/stores/authStore';
@@ -27,7 +27,7 @@
 
 <Titlebar/>
 
-{#key navigating.to?.url.pathname}
+{#key page.url.pathname}
     <div in:fade={{ duration: 300 }}>
         <slot/>
     </div>
