@@ -34,9 +34,9 @@ pub async fn store_refresh_token(
     let token_hash = hash_token(refresh_token);
 
     let query = "CREATE refresh_tokens
-         SET user_id = $user_id,
+         SET user_id = type::record($user_id),
              token_hash = $token_hash,
-             expires_at = $expires_at,
+             expires_at = time:from_unix($expires_at),
              is_revoked = false";
 
     db.query(query)
@@ -98,7 +98,7 @@ pub async fn delete_all_user_tokens(
     db: &DB,
     user_id: &str,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
-    let query = "DELETE FROM refresh_tokens WHERE user_id = $user_id";
+    let query = "DELETE FROM refresh_tokens WHERE user_id = type::record($user_id)";
 
     db.query(query)
         .bind(("user_id", format!("users:{}", user_id)))
@@ -133,10 +133,12 @@ pub async fn validate_refresh_token(
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
     let token_hash = hash_token(refresh_token);
 
-    let query = "SELECT VALUE count() > 0 FROM refresh_tokens
-         WHERE user_id = $user_id
+    let query = "SELECT VALUE id FROM refresh_tokens
+         WHERE user_id = type::record($user_id)
          AND token_hash = $token_hash
-         AND is_revoked = false LIMIT 1";
+         AND is_revoked = false
+         AND expires_at > time::now()
+         LIMIT 1";
 
     let mut response = db
         .query(query)
@@ -144,11 +146,36 @@ pub async fn validate_refresh_token(
         .bind(("token_hash", token_hash))
         .await?;
 
-    let is_valid = response.take::<Option<bool>>(0)?.unwrap_or(false);
+    let rows: Vec<serde_json::Value> = response.take(0)?;
 
-    if is_valid {
-        Ok(())
+    if rows.is_empty() {
+        Err("Refresh token not found, revoked, or expired".into())
     } else {
-        Err("Refresh token not found or revoked".into())
+        Ok(())
     }
+}
+
+/// Reports whether a refresh token has already been revoked. Used for rotation
+/// reuse detection: presenting a revoked token means it was used twice.
+pub async fn is_refresh_token_revoked(
+    db: &DB,
+    user_id: &str,
+    refresh_token: &str,
+) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    let token_hash = hash_token(refresh_token);
+
+    let query = "SELECT VALUE is_revoked FROM refresh_tokens
+         WHERE user_id = type::record($user_id)
+         AND token_hash = $token_hash
+         LIMIT 1";
+
+    let mut response = db
+        .query(query)
+        .bind(("user_id", format!("users:{}", user_id)))
+        .bind(("token_hash", token_hash))
+        .await?;
+
+    let rows: Vec<bool> = response.take(0)?;
+
+    Ok(rows.first().copied().unwrap_or(false))
 }

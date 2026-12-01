@@ -211,12 +211,13 @@ pub async fn verify_user_credentials(
 ///```
 pub async fn update_user_profile(
     db: &DB,
+    user_id: &str,
     payload: &UpdateUserProfileRequest,
 ) -> Result<User, (StatusCode, String)> {
     let mut response = db
         .query(format!(
             "UPDATE ONLY users:{} SET email = $email, username = $username RETURN AFTER",
-            payload.user_id
+            user_id
         ))
         .bind(("email", payload.email.clone()))
         .bind(("username", payload.username.clone()))
