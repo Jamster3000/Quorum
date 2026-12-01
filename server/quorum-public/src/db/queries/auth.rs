@@ -107,7 +107,7 @@ pub async fn signup_user(
 ///```
 pub async fn delete_user_by_id(db: &DB, user_id: &str) -> Result<(), Box<dyn Error + Send + Sync>> {
     let id = user_id.trim();
-    let id = id.strip_prefix("users: ").unwrap_or(id);
+    let id = id.strip_prefix("users:").unwrap_or(id);
 
     if id.is_empty() {
         return Err("Invalid user ID".into());

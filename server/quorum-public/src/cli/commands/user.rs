@@ -6,18 +6,48 @@ use crate::db::queries::auth::{delete_user_by_id, get_user_full, list_users};
 use quorum_core::db::init::DB;
 
 async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + Send + Sync>> {
-    let candidates = list_users(db, Some(term)).await?;
+    let term = term.trim();
+    let term_lower = term.to_lowercase();
+    let users = list_users(db, None).await?;
+
+    let exact: Vec<&crate::db::queries::auth::UserSummary> = users
+        .iter()
+        .filter(|u| {
+            u.username.to_lowercase() == term_lower
+                || u.email.as_deref().map(|e| e.to_lowercase()).as_deref()
+                == Some(term_lower.as_str())
+                || u.id.to_lowercase() == term_lower
+                || u.id.trim_start_matches("users:") == term_lower
+        })
+        .collect();
+
+    let candidates: Vec<&crate::db::queries::auth::UserSummary> = if exact.is_empty() {
+        users
+            .iter()
+            .filter(|u| {
+                u.username.to_lowercase().contains(&term_lower)
+                    || u.email
+                    .as_deref()
+                    .map(|e| e.to_lowercase())
+                    .unwrap_or_default()
+                    .contains(&term_lower)
+                    || u.id.to_lowercase().contains(&term_lower)
+            })
+            .collect()
+    } else {
+        exact
+    };
 
     match candidates.len() {
         0 => Err(format!("No users found matching '{}'", term).into()),
-        1 => Ok(candidates[0].id.clone()),
+        1 => Ok(candidates[0].id.trim_start_matches("users:").to_string()),
         _ => Err(format!(
-            "{} users match '{}'. Try using `user:list {}`",
+            "{} users match '{}'. Be more specific, or use `user:list {}`",
             candidates.len(),
             term,
             term
         )
-            .into())
+            .into()),
     }
 }
 
