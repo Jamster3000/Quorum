@@ -1,7 +1,6 @@
-use crate::common::make_auth_request;
+use crate::common::{make_auth_request, refresh_stored_tokens};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tauri::Emitter;
 
 #[derive(Serialize)]
 pub struct AuthSuccess {
@@ -35,7 +34,7 @@ pub struct LoginPayload {
 
 #[tauri::command]
 pub async fn signup(
-    app: tauri::AppHandle,
+    _app: tauri::AppHandle,
     payload: SignupPayload,
 ) -> Result<SignupSuccess, String> {
     if payload.username.is_empty() {
@@ -86,7 +85,7 @@ pub async fn signup(
         })
     };
     // "The unexamined life is not worth living." - Socrates. Yeah this block of code took me way more than i'd like to admit. First easter egg! cheers Jamie
-    let auth_response = make_auth_request(&app, "/auth/signup", &new_payload, 201).await?;
+    let auth_response = make_auth_request("/auth/signup", &new_payload, 201).await?;
 
     let backup_codes = auth_response["backup_codes"].as_array().map(|codes| {
         codes
@@ -109,7 +108,7 @@ pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthS
         "password": payload.password,
     });
 
-    let auth_response = make_auth_request(&app, "/auth/login", &request_payload, 200).await?;
+    let auth_response = make_auth_request("/auth/login", &request_payload, 200).await?;
 
     if !auth_response["success"].as_bool().unwrap_or(false) {
         let error_message = auth_response["message"]
@@ -139,6 +138,10 @@ pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthS
         .ok_or("Missing username")?
         .to_string();
 
+    if let Some(expires_in) = tokens["expires_in"].as_i64() {
+        crate::common::store_access_token_expiry(&app, expires_in);
+    }
+
     Ok(AuthSuccess {
         access_token,
         refresh_token,
@@ -147,46 +150,9 @@ pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthS
     })
 }
 
+/// Refreshes the stored token pair using the stored refresh token.
+/// Serialized across callers by `refresh_stored_tokens`.
 #[tauri::command]
-pub async fn refresh_token(
-    refresh_token: String,
-    user_id: String,
-    app_handle: tauri::AppHandle,
-) -> Result<AuthSuccess, String> {
-    let payload = json!({
-        "refresh_token": refresh_token,
-        "user_id": user_id,
-    });
-
-    let auth_response = make_auth_request(&app_handle, "/auth/refresh", &payload, 200).await?;
-
-    if !auth_response["success"].as_bool().unwrap_or(false) {
-        let error_msg = auth_response["message"]
-            .as_str()
-            .unwrap_or("Failed to refresh token")
-            .to_string();
-
-        let _ = app_handle.emit("token_expired", ());
-
-        return Err(error_msg);
-    }
-
-    let tokens = auth_response["tokens"]
-        .as_object()
-        .ok_or("Invalid tokens in response")?;
-    let access_token = tokens["access_token"]
-        .as_str()
-        .ok_or("Missing access_token")?
-        .to_string();
-    let new_refresh_token = tokens["refresh_token"]
-        .as_str()
-        .ok_or("Missing refresh_token")?
-        .to_string();
-
-    Ok(AuthSuccess {
-        access_token,
-        refresh_token: new_refresh_token,
-        user_id: String::new(),
-        username: String::new(),
-    })
+pub async fn refresh_token(app_handle: tauri::AppHandle) -> Result<(), String> {
+    refresh_stored_tokens(&app_handle).await
 }

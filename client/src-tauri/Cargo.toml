@@ -3,9 +3,7 @@ name = "Quorum"
 version = "0.1.0"
 description = "A Tauri App"
 authors = ["Jamster"]
-edition = "2021"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+edition = "2024"
 
 [lib]
 name = "quorum_lib"
@@ -21,7 +19,6 @@ tauri-plugin-store = "2.4.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.13.4", features = ["json"] }
-rand = "0.10.2"
 sysinfo = "0.39.6"
 
 [profile.dev]

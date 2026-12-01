@@ -1,7 +1,7 @@
 //! Routes for the public Quorum server.
 
 use axum::{
-    Router,
+    Router, middleware as axum_middleware,
     routing::{get, post},
 };
 use quorum_core::db::init::DB;
@@ -14,7 +14,7 @@ use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder};
 use super::auth::{
     delete_account, get_user_data, login, logout, refresh_token, signup, update_user_profile,
 };
-
+use super::middleware::require_access_token;
 use http::header::{HeaderName, HeaderValue};
 use tower::ServiceBuilder;
 use tower_http::cors::{Any, CorsLayer};
@@ -50,6 +50,10 @@ pub fn create_router(db: DB) -> Router {
         .with_state(db)
 }
 
+/// All `/auth/*` routes behind one shared per-IP rate limiter.
+///
+/// The limiter wraps both public and protected routes so brute-force attempts
+/// are throttled before token verification ever runs.
 fn auth_routes() -> Router<DB> {
     let config = Config::get();
 
@@ -75,13 +79,25 @@ fn auth_routes() -> Router<DB> {
         }
     });
 
-    Router::new()
+    // `route_layer` only runs on matched routes, and wraps every route on the
+    // protected sub-router, so these handlers cannot be reached without
+    // passing the access-token check.
+    let protected = Router::new()
+        .route("/auth/me", post(get_user_data))
+        .route("/auth/delete", post(delete_account))
+        .route("/auth/updateuserprofile", post(update_user_profile))
+        .route_layer(axum_middleware::from_fn(require_access_token));
+
+    // Public routes must not require an access token: signup/login mint the
+    // first pair, refresh self-authenticates with the refresh token, and
+    // logout must stay reachable once the access token is already expired.
+    let public = Router::new()
         .route("/auth/signup", post(signup))
         .route("/auth/login", post(login))
-        .route("/auth/delete", post(delete_account))
-        .route("/auth/me", post(get_user_data))
         .route("/auth/refresh", post(refresh_token))
-        .route("/auth/logout", post(logout))
-        .route("/auth/updateuserprofile", post(update_user_profile))
+        .route("/auth/logout", post(logout));
+
+    protected
+        .merge(public)
         .layer(GovernorLayer::new(governor_conf))
 }

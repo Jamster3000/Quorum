@@ -10,13 +10,15 @@ use quorum_core::utility::config::Config;
 use serde::{Deserialize, Serialize};
 use std::error::Error;
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
     pub username: String,
     pub exp: i64,
     pub iat: i64,
     pub token_type: String,
+    #[serde(default)]
+    pub jti: String,
 }
 
 /// Generates a new access token for a user.
@@ -58,6 +60,7 @@ pub fn generate_access_token(user_id: &str, username: &str) -> Result<String, Bo
         exp: expiry.timestamp(),
         iat: now.timestamp(),
         token_type: "access".to_string(),
+        jti: new_jti(),
     };
 
     let token = encode(
@@ -108,6 +111,7 @@ pub fn generate_refresh_token(user_id: &str, username: &str) -> Result<String, B
         exp: expiry.timestamp(),
         iat: now.timestamp(),
         token_type: "refresh".to_string(),
+        jti: new_jti(),
     };
 
     let token = encode(
@@ -159,4 +163,10 @@ pub fn verify_token(token: &str) -> Result<Claims, Box<dyn Error + Send + Sync>>
     )?;
 
     Ok(data.claims)
+}
+
+/// Generates a unique token ID (the standard `jti` claim) so that two tokens
+/// minted within the same second are never byte-identical.
+fn new_jti() -> String {
+    hex::encode(rand::random::<[u8; 12]>())
 }

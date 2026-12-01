@@ -39,12 +39,10 @@ pub struct LoginRequest {
 pub struct DeleteAccountRequest {
     pub username_or_email: String,
     pub password: String,
-    pub user_id: String,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct GetUserDataRequest {
-    pub user_id: String,
     pub username_or_email: String,
     pub password: String,
     pub fields: Vec<String>,
@@ -82,7 +80,6 @@ pub struct AuthTokenResponse {
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateUserProfileRequest {
-    pub user_id: String,
     pub email: Option<String>,
     pub username: String,
 }

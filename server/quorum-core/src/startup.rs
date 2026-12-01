@@ -50,7 +50,10 @@ pub fn print_banner() {
 /// ```
 pub fn print_initializing() {
     println!("\n{}", "Initializing...".yellow().bold());
-    thread::sleep(Duration::from_millis(300));
+
+    if !cfg!(debug_assertions) {
+        thread::sleep(Duration::from_millis(300));
+    }
 }
 
 /// Display a single initialisation step with status and timing
@@ -72,7 +75,10 @@ pub fn print_step(step: &str, success: bool, duration: Duration) {
     let status = if success { "✓".green() } else { "✗".red() };
     let timing = format!("({:?})", duration).dimmed();
     println!("{}{} {} {}", "  ├─ ".blue(), step.white(), status, timing);
-    thread::sleep(Duration::from_millis(200));
+
+    if !cfg!(debug_assertions) {
+        thread::sleep(Duration::from_millis(300));
+    }
 }
 
 /// Display the final initialisation step with status and timing
@@ -93,7 +99,10 @@ pub fn print_final_step(step: &str, success: bool, duration: Duration) {
     let status = if success { "✓".green() } else { "✗".red() };
     let timing = format!("({:?})", duration).dimmed();
     println!("{}{} {} {}", "  └─ ".blue(), step.white(), status, timing);
-    thread::sleep(Duration::from_millis(200));
+
+    if !cfg!(debug_assertions) {
+        thread::sleep(Duration::from_millis(300));
+    }
 }
 
 /// Display the final "Server ready" message with the server URL

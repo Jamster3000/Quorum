@@ -79,6 +79,66 @@ pub async fn make_auth_request_raw(
     Ok(body)
 }
 
+/// Same as `make_auth_request` but attaches a Bearer access token, for
+/// endpoints behind the auth middleware.
+pub async fn make_authed_request(
+    endpoint: &str,
+    access_token: &str,
+    payload: &serde_json::Value,
+    expected_status: u16,
+) -> Result<serde_json::Value, String> {
+    make_request_with_token(endpoint, access_token, payload, expected_status, true).await
+}
+
+/// Same as `make_auth_request_raw` but attaches a Bearer access token.
+pub async fn make_authed_request_raw(
+    endpoint: &str,
+    access_token: &str,
+    payload: &serde_json::Value,
+    expected_status: u16,
+) -> Result<serde_json::Value, String> {
+    make_request_with_token(endpoint, access_token, payload, expected_status, false).await
+}
+
+async fn make_request_with_token(
+    endpoint: &str,
+    access_token: &str,
+    payload: &serde_json::Value,
+    expected_status: u16,
+    require_success: bool,
+) -> Result<serde_json::Value, String> {
+    let client = get_client();
+    let server_url = Config::get().server_url.clone();
+
+    let response = client
+        .post(format!("{}{}", server_url, endpoint))
+        .json(payload)
+        .bearer_auth(access_token)
+        .send()
+        .await
+        .map_err(|e| format!("Request failed: {}", e))?;
+
+    let status = response.status().as_u16();
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse response: {}", e))?;
+
+    if status != expected_status {
+        let error_msg = body["message"].as_str().unwrap_or("Unknown error");
+        return Err(format!(
+            "Expected {}, got {} - {}",
+            expected_status, status, error_msg
+        ));
+    }
+
+    if require_success && body["success"] != true {
+        return Err(format!("Request failed: {}", body["message"]));
+    }
+
+    Ok(body)
+}
+
 pub fn get_test_username() -> String {
     use rand::RngExt;
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -90,13 +150,17 @@ pub fn get_test_username() -> String {
     format!("t{}_{}", timestamp % 1000000, random)
 }
 
-pub async fn cleanup_user(username: &str, password: &str, user_id: &str) -> Result<(), String> {
-    make_auth_request(
+pub async fn cleanup_user(
+    username: &str,
+    password: &str,
+    access_token: &str,
+) -> Result<(), String> {
+    make_authed_request(
         "/auth/delete",
+        access_token,
         &json!({
             "username_or_email": username,
-            "password": password,
-            "user_id": user_id
+            "password": password
         }),
         200,
     )
@@ -113,7 +177,7 @@ pub async fn create_test_user(
     password: &str,
     email: bool,
     clean_up: bool,
-) -> Result<(String, String, String, TestUserTimings), String> {
+) -> Result<(String, String, String, String, TestUserTimings), String> {
     let username = get_test_username();
 
     let signup_timer = startup::create_timer();
@@ -144,14 +208,20 @@ pub async fn create_test_user(
         .ok_or("Failed to get user ID")?
         .to_string();
 
+    let access_token = login_body["tokens"]["access_token"]
+        .as_str()
+        .ok_or("Failed to get access token")?
+        .to_string();
+
     if clean_up {
-        let _ = cleanup_user(&username, password, &user_id).await;
+        let _ = cleanup_user(&username, password, &access_token).await;
     }
 
     Ok((
         username,
         password.to_string(),
         user_id,
+        access_token,
         TestUserTimings {
             signup: signup_time,
             login: login_time,
