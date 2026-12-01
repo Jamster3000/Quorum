@@ -102,7 +102,7 @@ pub async fn signup(
 }
 
 #[tauri::command]
-pub async fn login(_app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthSuccess, String> {
+pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthSuccess, String> {
     let request_payload = json!({
         "username_or_email": payload.username_or_email,
         "password": payload.password,
@@ -137,6 +137,10 @@ pub async fn login(_app: tauri::AppHandle, payload: LoginPayload) -> Result<Auth
         .as_str()
         .ok_or("Missing username")?
         .to_string();
+
+    if let Some(expires_in) = tokens["expires_in"].as_i64() {
+        crate::common::store_access_token_expiry(&app, expires_in);
+    }
 
     Ok(AuthSuccess {
         access_token,

@@ -5,14 +5,12 @@ use tauri_plugin_store::{Store, StoreExt};
 
 static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
 
-/// Serializes token refreshes. The server rotates refresh tokens with reuse
-/// detection, so two concurrent refreshes would make the second one reuse a
-/// revoked token and wipe every session for the user. Refreshes must happen
-/// one at a time; whoever waits gets the freshly stored tokens for free.
 static REFRESH_LOCK: tauri::async_runtime::Mutex<()> = tauri::async_runtime::Mutex::const_new(());
 
 const SERVER_URL: &str = "http://127.0.0.1:3000";
 const AUTH_STORE_PATH: &str = ".auth.dat";
+
+const PROACTIVE_REFRESH_MS: i64 = 30_000;
 
 #[allow(clippy::redundant_closure)]
 fn get_client() -> &'static reqwest::Client {
@@ -26,6 +24,51 @@ fn get_auth_store(app: &AppHandle) -> Result<Arc<Store<tauri::Wry>>, String> {
 
 fn store_get_string(store: &Store<tauri::Wry>, key: &str) -> Option<String> {
     store.get(key).and_then(|v| v.as_str().map(str::to_string))
+}
+
+fn store_get_i64(store: &Store<tauri::Wry>, key: &str) -> Option<i64> {
+    store.get(key).and_then(|v| v.as_i64())
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+/// Records when the stored access token dies, using the server's `expires_in`
+/// as the source of truth. Called whenever a fresh pair is written (login and
+/// refresh), so no JWT decoding or client-side clock guessing is needed.
+pub fn store_access_token_expiry(app: &AppHandle, expires_in: i64) {
+    if let Ok(store) = get_auth_store(app) {
+        let expires_at = now_ms() + expires_in * 1000;
+        let _ = store.set("access_token_expires_at", json!(expires_at));
+        let _ = store.save();
+    }
+}
+
+/// Returns the stored access token, opportunistically refreshing first when
+/// it is about to expire. A failed opportunistic refresh is deliberately
+/// non-fatal: the request goes out with the old token and the 401 path
+/// remains the backstop.
+async fn current_access_token(app: &AppHandle) -> Result<String, String> {
+    let store = get_auth_store(app)?;
+    let Some(access_token) = store_get_string(&store, "access_token") else {
+        return Err("Not logged in".to_string());
+    };
+
+    if let Some(expires_at) = store_get_i64(&store, "access_token_expires_at")
+        && now_ms() + PROACTIVE_REFRESH_MS >= expires_at
+    {
+        let _ = refresh_stored_tokens(app).await;
+        let store = get_auth_store(app)?;
+        if let Some(fresh) = store_get_string(&store, "access_token") {
+            return Ok(fresh);
+        }
+    }
+
+    Ok(access_token)
 }
 
 async fn post_json(endpoint: &str, payload: &Value) -> Result<(u16, Value), String> {
@@ -106,20 +149,13 @@ pub async fn make_authed_request(
     payload: &Value,
     expected_status: u16,
 ) -> Result<Value, String> {
-    let store = get_auth_store(app)?;
-    let Some(access_token) = store_get_string(&store, "access_token") else {
-        return Err("Not logged in".to_string());
-    };
+    let access_token = current_access_token(app).await?;
 
     let (status, body) = post_json_bearer(endpoint, payload, &access_token).await?;
 
     let (status, body) = if status == 401 {
         refresh_stored_tokens(app).await?;
-
-        let store = get_auth_store(app)?;
-        let Some(access_token) = store_get_string(&store, "access_token") else {
-            return Err("Not logged in".to_string());
-        };
+        let access_token = current_access_token(app).await?;
 
         let (status, body) = post_json_bearer(endpoint, payload, &access_token).await?;
         if status == 401 {
@@ -180,6 +216,10 @@ pub async fn refresh_stored_tokens(app: &AppHandle) -> Result<(), String> {
 
     store.set("access_token", json!(access_token));
     store.set("refresh_token", json!(new_refresh_token));
+    if let Some(expires_in) = tokens["expires_in"].as_i64() {
+        let expires_at = now_ms() + expires_in * 1000;
+        store.set("access_token_expires_at", json!(expires_at));
+    }
     store.save().map_err(|e| format!("Failed to save auth store: {e}"))?;
 
     Ok(())
