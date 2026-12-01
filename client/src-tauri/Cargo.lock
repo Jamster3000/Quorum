@@ -6,7 +6,6 @@ version = 4
 name = "Quorum"
 version = "0.1.0"
 dependencies = [
- "rand",
  "reqwest",
  "serde",
  "serde_json",
