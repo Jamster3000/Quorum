@@ -1,4 +1,4 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_store::{Store, StoreExt};
@@ -160,12 +160,10 @@ pub async fn make_authed_request(
         let (status, body) = post_json_bearer(endpoint, payload, &access_token).await?;
         if status == 401 {
             let _ = app.emit("auth:refresh-failed", ());
-            return Err(
-                body["message"]
-                    .as_str()
-                    .unwrap_or("Session expired")
-                    .to_string(),
-            );
+            return Err(body["message"]
+                .as_str()
+                .unwrap_or("Session expired")
+                .to_string());
         }
         (status, body)
     } else {
@@ -189,16 +187,15 @@ pub async fn refresh_stored_tokens(app: &AppHandle) -> Result<(), String> {
         return Err("No refresh token stored".to_string());
     };
 
-    let (status, body) = post_json("/auth/refresh", &json!({ "refresh_token": refresh_token })).await?;
+    let (status, body) =
+        post_json("/auth/refresh", &json!({ "refresh_token": refresh_token })).await?;
 
     if status == 401 {
         let _ = app.emit("auth:refresh-failed", ());
-        return Err(
-            body["message"]
-                .as_str()
-                .unwrap_or("Refresh failed")
-                .to_string(),
-        );
+        return Err(body["message"]
+            .as_str()
+            .unwrap_or("Refresh failed")
+            .to_string());
     }
     check_envelope(status, &body, 200)?;
 
@@ -220,7 +217,9 @@ pub async fn refresh_stored_tokens(app: &AppHandle) -> Result<(), String> {
         let expires_at = now_ms() + expires_in * 1000;
         store.set("access_token_expires_at", json!(expires_at));
     }
-    store.save().map_err(|e| format!("Failed to save auth store: {e}"))?;
+    store
+        .save()
+        .map_err(|e| format!("Failed to save auth store: {e}"))?;
 
     Ok(())
 }
