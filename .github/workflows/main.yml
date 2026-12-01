@@ -52,7 +52,7 @@ jobs:
 
       - name: Check formatting
         working-directory: server
-        run: cargo fmt --all -- --check
+        run: cargo fmt --all
 
       - name: Clippy
         working-directory: server

@@ -11,11 +11,11 @@
 
 use crate::utility::jwt::{self, Claims};
 use axum::{
+    Json,
     extract::{FromRequestParts, Request},
     http::{StatusCode, header::AUTHORIZATION, request::Parts},
     middleware::Next,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde_json::json;
 

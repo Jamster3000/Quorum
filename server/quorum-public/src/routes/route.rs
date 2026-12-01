@@ -1,8 +1,7 @@
 //! Routes for the public Quorum server.
 
 use axum::{
-    Router,
-    middleware as axum_middleware,
+    Router, middleware as axum_middleware,
     routing::{get, post},
 };
 use quorum_core::db::init::DB;
@@ -98,5 +97,7 @@ fn auth_routes() -> Router<DB> {
         .route("/auth/refresh", post(refresh_token))
         .route("/auth/logout", post(logout));
 
-    protected.merge(public).layer(GovernorLayer::new(governor_conf))
+    protected
+        .merge(public)
+        .layer(GovernorLayer::new(governor_conf))
 }
