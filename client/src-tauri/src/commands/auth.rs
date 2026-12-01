@@ -34,7 +34,7 @@ pub struct LoginPayload {
 
 #[tauri::command]
 pub async fn signup(
-    app: tauri::AppHandle,
+    _app: tauri::AppHandle,
     payload: SignupPayload,
 ) -> Result<SignupSuccess, String> {
     if payload.username.is_empty() {
@@ -102,7 +102,7 @@ pub async fn signup(
 }
 
 #[tauri::command]
-pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthSuccess, String> {
+pub async fn login(_app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthSuccess, String> {
     let request_payload = json!({
         "username_or_email": payload.username_or_email,
         "password": payload.password,
