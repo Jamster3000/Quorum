@@ -580,6 +580,7 @@ pub async fn refresh_token(
     // Verify token
     let claims = match jwt::verify_token(&payload.refresh_token) {
         Ok(claims) => {
+            eprintln!("refresh: decoded token_type = {:?}", claims.token_type);
             if claims.token_type != "refresh" {
                 return failure(StatusCode::UNAUTHORIZED, "Invalid token type");
             }

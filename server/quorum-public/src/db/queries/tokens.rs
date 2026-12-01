@@ -34,10 +34,10 @@ pub async fn store_refresh_token(
     let token_hash = hash_token(refresh_token);
 
     let query = "CREATE refresh_tokens
-         SET user_id = type::record($user_id),
-             token_hash = $token_hash,
-             expires_at = time:from_unix($expires_at),
-             is_revoked = false";
+         SET user_id = <record> $user_id,
+         token_hash = $token_hash,
+         expires_at = time::from_unix($expires_at),
+         is_revoked = false";
 
     db.query(query)
         .bind(("user_id", format!("users:{}", user_id)))
@@ -98,7 +98,7 @@ pub async fn delete_all_user_tokens(
     db: &DB,
     user_id: &str,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
-    let query = "DELETE FROM refresh_tokens WHERE user_id = type::record($user_id)";
+    let query = "DELETE FROM refresh_tokens WHERE user_id = <record> $user_id";
 
     db.query(query)
         .bind(("user_id", format!("users:{}", user_id)))
@@ -134,7 +134,7 @@ pub async fn validate_refresh_token(
     let token_hash = hash_token(refresh_token);
 
     let query = "SELECT VALUE id FROM refresh_tokens
-         WHERE user_id = type::record($user_id)
+         WHERE user_id = <record> $user_id
          AND token_hash = $token_hash
          AND is_revoked = false
          AND expires_at > time::now()
@@ -165,7 +165,7 @@ pub async fn is_refresh_token_revoked(
     let token_hash = hash_token(refresh_token);
 
     let query = "SELECT VALUE is_revoked FROM refresh_tokens
-         WHERE user_id = type::record($user_id)
+         WHERE user_id = <record> $user_id
          AND token_hash = $token_hash
          LIMIT 1";
 
