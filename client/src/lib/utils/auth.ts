@@ -1,18 +1,14 @@
 /**
  * Authentication token management and JWT validation.
- * 
+ *
  * Provides utilities for checking login status, managing access tokens,
- * and detecting token expiry with automatic refresh capability. 
+ * and detecting token expiry with automatic refresh capability.
  * Integrates with the Tauri Store for persistent (secure) token storage.
- * 
- * Please note as of now, the refresh and access token expiry and refresh
- * do not work. This is a bigger job that is needed to be done with the 
- * server in mind.
+ * The Tauri backend owns refresh and token storage; see src-tauri/src/common.rs.
  */
 
-import {getAuthStore, getRefreshToken, getUserId} from '$lib/stores/authStore';
+import {getAuthStore} from '$lib/stores/authStore';
 import * as api from "$api/index";
-import type {RefreshTokens} from "$types/tokens";
 
 let lastCheckTime = 0;
 const CHECK_DEBOUNCE_MS = 1000;
@@ -63,16 +59,16 @@ export async function isLoggedIn() {
  * ```
  */
 export async function getAccessToken(): Promise<string | null> {
-    const store = await getAuthStore(); 
+    const store = await getAuthStore();
     return (await store.get('access_token')) ?? null;
 }
 
 /**
  * Refresh the access token using the stored refresh token.
  *
- * Makes an async request to the Tauri backend's `refresh_token` command.
- * On success, updates both the access token and refresh token in the store
- * (as per JWT rotation strategy). Returns false on any error without throwing.
+ * Makes an async request to the Tauri backend's `refresh_token` command,
+ * which performs the refresh and stores the rotated pair. Returns false on
+ * any error without throwing.
  *
  * @returns true if the token was successfully refreshed, false otherwise.
  * @throws Does not throw; errors are logged and false is returned.
@@ -88,29 +84,9 @@ export async function getAccessToken(): Promise<string | null> {
  * ```
  */
 export async function refreshAccessToken(): Promise<boolean> {
-    const refreshToken = await getRefreshToken();
-    const userId = await getUserId();
-
-    if (!refreshToken || !userId) {
-        console.error('✗ Missing refresh token or user ID');
-        return false;
-    }
-
     try {
-        const result: RefreshTokens = await api.refresh_tokens(refreshToken, userId);
-
-        if (result.success && result.access_token) {
-            const store = await getAuthStore();
-            await store.set('access_token', result.access_token);
-            if (result.refresh_token) {
-                await store.set('refresh_token', result.refresh_token);
-            }
-            await store.save();
-            return true;
-        } else {
-            console.error('✗ Refresh failed:', result.message);
-            return false;
-        }
+        await api.refresh_tokens();
+        return true;
     } catch (e) {
         console.error('✗ Error refreshing token:', e);
         return false;
