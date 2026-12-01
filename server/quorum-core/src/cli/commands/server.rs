@@ -224,7 +224,7 @@ pub async fn logout(ctx: CmdCtx) {
 /// shutdown(&db, server_start, &shutdown_tx).await; // Logs shutdown and signals server to shut down
 /// ```
 pub async fn shutdown(ctx: CmdCtx) {
-    println!("{}", "\nShutting down gracefully...".yellow().bold());
+    println!("{}", "\nShutting down...".yellow().bold());
 
     let uptime_ms = ctx.server_start.elapsed().as_millis() as i64;
     let _ = crate::db::queries::server_logs::log_shutdown(&ctx.db, uptime_ms).await;
