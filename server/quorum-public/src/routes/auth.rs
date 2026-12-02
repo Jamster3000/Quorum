@@ -244,7 +244,7 @@ pub async fn signup(
         &payload.password,
         hash_backup_codes,
     )
-    .await
+        .await
     {
         Ok(user) => user,
         Err(e) => {
