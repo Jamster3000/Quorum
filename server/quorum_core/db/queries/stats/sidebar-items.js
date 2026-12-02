@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["PAGE_SIZE"],"fn":["get_stats","get_table"],"struct":["DbStats","TableRecords","TableStat"]};
+window.SIDEBAR_ITEMS = {"constant":["PAGE_SIZE","SIZE_SAMPLE_LIMIT"],"fn":["count_table","estimate_table_size","get_stats","get_table"],"struct":["DbStats","TableRecords","TableStat"]};

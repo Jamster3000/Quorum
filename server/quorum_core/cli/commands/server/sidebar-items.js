@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["audit","confirm_and_delete","login","logout","logs","perform_reset","reload","shutdown","status","version"]};

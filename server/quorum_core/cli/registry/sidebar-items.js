@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["dispatch","find","unknown"],"struct":["CmdCtx","CommandDef"],"type":["BoxedFut","Handler","Param"]};

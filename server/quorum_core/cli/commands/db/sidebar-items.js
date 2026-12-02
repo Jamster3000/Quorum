@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["db_delete","format_size","stats","table"]};

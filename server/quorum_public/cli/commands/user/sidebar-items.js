@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bool_field","date_field","delete","list","print_user_details","print_user_table","resolve_user_id","short_date","show","str_field"]};

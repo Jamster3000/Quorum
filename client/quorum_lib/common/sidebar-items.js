@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["get_client","make_auth_request"],"static":["CLIENT"]};
+window.SIDEBAR_ITEMS = {"constant":["AUTH_STORE_PATH","PROACTIVE_REFRESH_MS","SERVER_URL"],"fn":["check_envelope","current_access_token","get_auth_store","get_client","make_auth_request","make_authed_request","now_ms","post_json","post_json_bearer","refresh_stored_tokens","store_access_token_expiry","store_get_i64","store_get_string"],"static":["CLIENT","REFRESH_LOCK"]};

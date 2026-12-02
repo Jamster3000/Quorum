@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["generate_access_token","generate_refresh_token","verify_token"],"struct":["Claims"]};
+window.SIDEBAR_ITEMS = {"fn":["generate_access_token","generate_refresh_token","new_jti","verify_token"],"struct":["Claims"]};

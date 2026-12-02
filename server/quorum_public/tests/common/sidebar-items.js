@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["cleanup_user","create_test_user","get_client","get_test_username","make_auth_request","make_auth_request_raw"],"static":["CLIENT"],"struct":["TestUserTimings"]};
+window.SIDEBAR_ITEMS = {"fn":["cleanup_user","create_test_user","get_client","get_test_username","make_auth_request","make_auth_request_raw","make_authed_request","make_authed_request_raw","make_request_with_token"],"static":["CLIENT"],"struct":["TestUserTimings"]};

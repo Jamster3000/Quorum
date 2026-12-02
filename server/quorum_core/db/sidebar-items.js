@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["init"],"mod":["queries"],"type":["DB"]};
+window.SIDEBAR_ITEMS = {"mod":["init","queries"]};
