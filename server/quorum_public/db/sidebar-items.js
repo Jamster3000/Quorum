@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["queries","schema"]};
+window.SIDEBAR_ITEMS = {"mod":["queries"]};

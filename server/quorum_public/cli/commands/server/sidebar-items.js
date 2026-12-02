@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["reinitialize_schema","update_database"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["get_cached_event_type","get_or_create_event_type","log_error","log_shutdown","log_startup"],"static":["ERROR_ID","SHUTDOWN_ID","STARTUP_ID"],"struct":["EventTypeRecord"]};
+window.SIDEBAR_ITEMS = {"constant":["EVENT_TYPE_TABLE"],"fn":["log_duration_event","log_error","log_shutdown","log_startup"]};

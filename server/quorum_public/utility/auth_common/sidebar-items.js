@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["check_email_address","generate_backup_code","generate_backup_codes","get_argon2","hash","verify"]};
+window.SIDEBAR_ITEMS = {"constant":["MEMORY_COST_KIB","PARALLELISM","TIME_COST"],"fn":["check_email_address","generate_backup_code","generate_backup_codes","get_argon2","hash","hash_backup_code","verify","verify_backup_code"]};

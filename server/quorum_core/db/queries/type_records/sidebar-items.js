@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["get_or_create_in_db","get_or_create_type"],"static":["CACHE"],"struct":["TypeRecord"]};

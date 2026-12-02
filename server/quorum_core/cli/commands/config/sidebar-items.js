@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["change_config_value","config","format_default","mask","print_all","print_field","print_keys","reload","reset"]};

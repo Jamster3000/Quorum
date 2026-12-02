@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["main"],"mod":["cli","db","routes"]};
+window.SIDEBAR_ITEMS = {"fn":["main"],"mod":["cli","routes"]};

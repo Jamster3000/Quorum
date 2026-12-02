@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["auth","route"]};
+window.SIDEBAR_ITEMS = {"mod":["auth","middleware","route"]};
