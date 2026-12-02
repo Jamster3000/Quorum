@@ -106,10 +106,23 @@ pub async fn signup_user(
 /// }
 ///```
 pub async fn delete_user_by_id(db: &DB, user_id: &str) -> Result<(), Box<dyn Error + Send + Sync>> {
-    tokens::delete_all_user_tokens(db, user_id).await?;
+    let id = user_id.trim();
+    let id = id.strip_prefix("users:").unwrap_or(id);
 
-    let query = format!("DELETE FROM users:{}", user_id);
-    db.query(&query).await?;
+    if id.is_empty() {
+        return Err("Invalid user ID".into());
+    }
+
+    tokens::delete_all_user_tokens(db, id).await?;
+
+    let query = format!("DELETE FROM users:{} RETURN BEFORE", id);
+    let mut response = db.query(&query).await?;
+    let deleted: Vec<serde_json::Value> = response.take(0)?;
+
+    if deleted.is_empty() {
+        return Err(format!("No user found with ID '{}'", id).into());
+    }
+
     Ok(())
 }
 

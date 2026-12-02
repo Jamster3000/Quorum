@@ -98,10 +98,11 @@ pub async fn delete_all_user_tokens(
     db: &DB,
     user_id: &str,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
+    let id = user_id.trim().strip_prefix("users:").unwrap_or(user_id.trim());
     let query = "DELETE FROM refresh_tokens WHERE user_id = <record> $user_id";
 
     db.query(query)
-        .bind(("user_id", format!("users:{}", user_id)))
+        .bind(("user_id", format!("users:{}", id)))
         .await?;
 
     Ok(())

@@ -1,8 +1,55 @@
+use std::error::Error;
 use colored::Colorize;
 use quorum_core::cli::commands::help::RULE;
 use quorum_core::cli::registry::CmdCtx;
-
 use crate::db::queries::auth::{delete_user_by_id, get_user_full, list_users};
+use quorum_core::db::init::DB;
+
+async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + Send + Sync>> {
+    let term = term.trim();
+    let term_lower = term.to_lowercase();
+    let users = list_users(db, None).await?;
+
+    let exact: Vec<&crate::db::queries::auth::UserSummary> = users
+        .iter()
+        .filter(|u| {
+            u.username.to_lowercase() == term_lower
+                || u.email.as_deref().map(|e| e.to_lowercase()).as_deref()
+                == Some(term_lower.as_str())
+                || u.id.to_lowercase() == term_lower
+                || u.id.trim_start_matches("users:") == term_lower
+        })
+        .collect();
+
+    let candidates: Vec<&crate::db::queries::auth::UserSummary> = if exact.is_empty() {
+        users
+            .iter()
+            .filter(|u| {
+                u.username.to_lowercase().contains(&term_lower)
+                    || u.email
+                    .as_deref()
+                    .map(|e| e.to_lowercase())
+                    .unwrap_or_default()
+                    .contains(&term_lower)
+                    || u.id.to_lowercase().contains(&term_lower)
+            })
+            .collect()
+    } else {
+        exact
+    };
+
+    match candidates.len() {
+        0 => Err(format!("No users found matching '{}'", term).into()),
+        1 => Ok(candidates[0].id.trim_start_matches("users:").to_string()),
+        _ => Err(format!(
+            "{} users match '{}'. Be more specific, or use `user:list {}`",
+            candidates.len(),
+            term,
+            term
+        )
+            .into()),
+    }
+}
 
 /// Deletes a user by ID from the database.
 ///
@@ -17,12 +64,20 @@ pub async fn delete(ctx: CmdCtx) {
     let id = ctx.raw.trim();
 
     if id.is_empty() {
-        println!("{}", "Usage: user:delete <id>".red());
+        println!("{}", "Usage: user:delete <id | username | email>".red());
         return;
     }
 
-    match delete_user_by_id(&ctx.db, id).await {
-        Ok(_) => println!("{}", format!("  User {} deleted.", id).green()),
+    let user_id = match resolve_user_id(&ctx.db, id).await {
+        Ok(id) => id,
+        Err(e) => {
+            println!("{}", format!("  Failed to delete user: {}", e).red());
+            return;
+        }
+    };
+
+    match delete_user_by_id(&ctx.db, &user_id).await {
+        Ok(_) => println!("{}", format!("   User {} deleted.", user_id).green()),
         Err(e) => println!("{}", format!("  Failed to delete user: {}", e).red()),
     }
 }

@@ -48,7 +48,7 @@ pub async fn test_delete_user_account_email() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
 
     let timer = startup::create_timer();
     make_authed_request(
@@ -60,7 +60,7 @@ pub async fn test_delete_user_account_email() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(TestResult { endpoint_time })
@@ -80,7 +80,7 @@ pub async fn test_delete_user_account_username() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(TestResult { endpoint_time })
@@ -98,7 +98,7 @@ pub async fn test_refresh_token() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
 
     let refresh_token = login_body["tokens"]["refresh_token"]
         .as_str()
@@ -113,7 +113,7 @@ pub async fn test_refresh_token() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let new_refresh_token = refresh_body["tokens"]["refresh_token"]
@@ -136,7 +136,7 @@ pub async fn test_refresh_token() -> Result<TestResult, String> {
         }),
         401,
     )
-    .await?;
+        .await?;
     let _ = reused;
 
     let _ = cleanup_user(&username, &password, &access_token).await;
@@ -155,7 +155,7 @@ pub async fn test_logout() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
 
     let refresh_token = login_body["tokens"]["refresh_token"]
         .as_str()
@@ -170,7 +170,7 @@ pub async fn test_logout() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, &password, &access_token).await;
@@ -192,7 +192,7 @@ pub async fn test_update_user_profile() -> Result<TestResult, String> {
         }),
         200,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&new_username, &password, &access_token).await;

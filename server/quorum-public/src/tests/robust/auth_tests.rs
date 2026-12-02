@@ -16,7 +16,7 @@ pub async fn test_signup_short_username() -> Result<RobustnessTestResult, String
         }),
         500,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -33,7 +33,7 @@ pub async fn test_signup_long_username() -> Result<RobustnessTestResult, String>
         }),
         500,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -50,7 +50,7 @@ pub async fn test_signup_empty_password() -> Result<RobustnessTestResult, String
         }),
         400,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -67,7 +67,7 @@ pub async fn test_signup_short_password() -> Result<RobustnessTestResult, String
         }),
         400,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -84,7 +84,7 @@ pub async fn test_signup_long_password() -> Result<RobustnessTestResult, String>
         }),
         400,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -102,7 +102,7 @@ pub async fn test_signup_invalid_email() -> Result<RobustnessTestResult, String>
         }),
         500,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -120,7 +120,7 @@ pub async fn test_signup_duplicate_username() -> Result<RobustnessTestResult, St
         }),
         201,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -139,7 +139,7 @@ pub async fn test_signup_duplicate_username() -> Result<RobustnessTestResult, St
         }),
         400,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "TestPassword123!", &access_token).await;
@@ -157,7 +157,7 @@ pub async fn test_login_wrong_password() -> Result<RobustnessTestResult, String>
         }),
         201,
     )
-    .await?;
+        .await?;
 
     let login_body = make_auth_request_raw(
         "/auth/login",
@@ -167,7 +167,7 @@ pub async fn test_login_wrong_password() -> Result<RobustnessTestResult, String>
         }),
         200,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -186,7 +186,7 @@ pub async fn test_login_wrong_password() -> Result<RobustnessTestResult, String>
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "CorrectPassword123!", &access_token).await;
@@ -204,7 +204,7 @@ pub async fn test_login_nonexistent_user() -> Result<RobustnessTestResult, Strin
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -221,7 +221,7 @@ pub async fn test_login_empty_username() -> Result<RobustnessTestResult, String>
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     Ok(RobustnessTestResult { endpoint_time })
@@ -239,7 +239,7 @@ pub async fn test_refresh_invalid_token() -> Result<RobustnessTestResult, String
         }),
         201,
     )
-    .await?;
+        .await?;
 
     let login_body = make_auth_request_raw(
         "/auth/login",
@@ -249,7 +249,7 @@ pub async fn test_refresh_invalid_token() -> Result<RobustnessTestResult, String
         }),
         200,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -267,7 +267,7 @@ pub async fn test_refresh_invalid_token() -> Result<RobustnessTestResult, String
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "TestPassword123!", &access_token).await;
@@ -286,7 +286,7 @@ pub async fn test_refresh_empty_token() -> Result<RobustnessTestResult, String> 
         }),
         201,
     )
-    .await?;
+        .await?;
 
     let login_body = make_auth_request_raw(
         "/auth/login",
@@ -296,7 +296,7 @@ pub async fn test_refresh_empty_token() -> Result<RobustnessTestResult, String> 
         }),
         200,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -314,7 +314,7 @@ pub async fn test_refresh_empty_token() -> Result<RobustnessTestResult, String> 
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "TestPassword123!", &access_token).await;
@@ -333,7 +333,7 @@ pub async fn test_delete_wrong_password() -> Result<RobustnessTestResult, String
         }),
         201,
     )
-    .await?;
+        .await?;
 
     let login_body = make_auth_request_raw(
         "/auth/login",
@@ -343,7 +343,7 @@ pub async fn test_delete_wrong_password() -> Result<RobustnessTestResult, String
         }),
         200,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -363,7 +363,7 @@ pub async fn test_delete_wrong_password() -> Result<RobustnessTestResult, String
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "CorrectPassword123!", &access_token).await;
@@ -382,7 +382,7 @@ pub async fn test_get_user_data_wrong_password() -> Result<RobustnessTestResult,
         }),
         201,
     )
-    .await?;
+        .await?;
 
     let login_body = make_auth_request_raw(
         "/auth/login",
@@ -392,7 +392,7 @@ pub async fn test_get_user_data_wrong_password() -> Result<RobustnessTestResult,
         }),
         200,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -413,7 +413,7 @@ pub async fn test_get_user_data_wrong_password() -> Result<RobustnessTestResult,
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "CorrectPassword123!", &access_token).await;
@@ -432,7 +432,7 @@ pub async fn test_logout_invalid_token() -> Result<RobustnessTestResult, String>
         }),
         201,
     )
-    .await?;
+        .await?;
 
     let login_body = make_auth_request_raw(
         "/auth/login",
@@ -442,7 +442,7 @@ pub async fn test_logout_invalid_token() -> Result<RobustnessTestResult, String>
         }),
         200,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -460,7 +460,7 @@ pub async fn test_logout_invalid_token() -> Result<RobustnessTestResult, String>
         }),
         401,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "TestPassword123!", &access_token).await;
@@ -479,7 +479,7 @@ pub async fn test_update_profile_empty_username() -> Result<RobustnessTestResult
         }),
         201,
     )
-    .await?;
+        .await?;
 
     let login_body = make_auth_request_raw(
         "/auth/login",
@@ -489,7 +489,7 @@ pub async fn test_update_profile_empty_username() -> Result<RobustnessTestResult
         }),
         200,
     )
-    .await?;
+        .await?;
     let _user_id = login_body["user"]["id"]
         .as_str()
         .ok_or("Failed to get user ID")?
@@ -508,7 +508,7 @@ pub async fn test_update_profile_empty_username() -> Result<RobustnessTestResult
         }),
         400,
     )
-    .await?;
+        .await?;
     let endpoint_time = timer.elapsed();
 
     let _ = cleanup_user(&username, "TestPassword123!", &access_token).await;

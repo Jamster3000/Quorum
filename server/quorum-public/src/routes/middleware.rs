@@ -12,11 +12,12 @@
 use crate::utility::jwt::{self, Claims};
 use axum::{
     Json,
-    extract::{FromRequestParts, Request},
+    extract::{FromRequestParts, Request, State},
     http::{StatusCode, header::AUTHORIZATION, request::Parts},
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use quorum_core::db::init::DB;
 use serde_json::json;
 
 /// Layer function that enforces a valid access token on every request.
@@ -26,7 +27,7 @@ use serde_json::json;
 /// nothing: the claims are attached and the request continues. Anything else
 /// gets a `401` with the standard failure envelope and never reaches a
 /// handler.
-pub async fn require_access_token(request: Request, next: Next) -> Response {
+pub async fn require_access_token(State(db): State<DB>, request: Request, next: Next) -> Response {
     let claims = request
         .headers()
         .get(AUTHORIZATION)
@@ -34,14 +35,39 @@ pub async fn require_access_token(request: Request, next: Next) -> Response {
         .and_then(|value| value.strip_prefix("Bearer "))
         .and_then(|token| jwt::verify_token(token).ok());
 
-    match claims {
+    let claims = match claims {
         Some(claims) => {
-            let mut request = request;
-            request.extensions_mut().insert(claims);
-            next.run(request).await
+            let user_id = claims.sub.trim_start_matches("users:").to_string();
+
+            let rows: Vec<serde_json::Value> = match db
+                .query(format!(
+                    "SELECT is_banned, is_deleted FROM users:{}",
+                    user_id
+                ))
+                .await
+            {
+                Ok(mut response) => match response.take(0) {
+                    Ok(rows) => rows,
+                    Err(_) => return auth_error(),
+                },
+                Err(_) => return auth_error(),
+            };
+
+            if rows.len() == 1
+                && !rows[0]["is_banned"].as_bool().unwrap_or(true)
+                && !rows[0]["is_deleted"].as_bool().unwrap_or(true)
+            {
+                claims
+            } else {
+                return auth_error();
+            }
         }
-        None => auth_error(),
-    }
+        None => return auth_error(),
+    };
+
+    let mut request = request;
+    request.extensions_mut().insert(claims);
+    next.run(request).await
 }
 
 /// Builds the standard `401` response for authentication failures.

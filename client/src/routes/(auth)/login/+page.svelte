@@ -97,6 +97,8 @@
                 password
             );
 
+            console.log(result);
+
             handleLoginSuccess('Logged in successfully');
 
             await setAuthStoreValues(
@@ -108,7 +110,12 @@
 
             await goto('/home');
         } catch (error) {
-            handleLoginFailure(formError);
+            const message = typeof error === 'string'
+                ? error
+                : error instanceof Error
+                    ? error.message
+                    : 'Login failed. Please try again.';
+            handleLoginFailure(message);
         } finally {
             loading = false;
         }
