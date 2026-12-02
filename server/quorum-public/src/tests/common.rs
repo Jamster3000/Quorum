@@ -164,7 +164,7 @@ pub async fn cleanup_user(
         }),
         200,
     )
-        .await?;
+    .await?;
     Ok(())
 }
 
@@ -200,7 +200,7 @@ pub async fn create_test_user(
         }),
         200,
     )
-        .await?;
+    .await?;
     let login_time = login_timer.elapsed();
 
     let user_id = login_body["user"]["id"]
