@@ -43,7 +43,7 @@ fn now_ms() -> i64 {
 pub fn store_access_token_expiry(app: &AppHandle, expires_in: i64) {
     if let Ok(store) = get_auth_store(app) {
         let expires_at = now_ms() + expires_in * 1000;
-        let _ = store.set("access_token_expires_at", json!(expires_at));
+        store.set("access_token_expires_at", json!(expires_at));
         let _ = store.save();
     }
 }

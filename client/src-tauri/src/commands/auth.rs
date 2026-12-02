@@ -45,10 +45,11 @@ pub async fn signup(
         return Err("Username must be under 32 characters.".to_string());
     }
 
-    if let Some(ref email) = payload.email {
-        if !email.is_empty() && !email.contains('@') {
-            return Err("Please enter a valid email address.".to_string());
-        }
+    if let Some(ref email) = payload.email
+        && !email.is_empty()
+        && !email.contains('@')
+    {
+        return Err("Please enter a valid email address.".to_string());
     }
 
     if payload.password.is_empty() {
