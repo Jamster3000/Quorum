@@ -158,7 +158,10 @@ pub async fn verify_user_credentials(
     password: &str,
 ) -> Result<User, (StatusCode, String)> {
     let mut response = db
-        .query("SELECT * FROM users WHERE (username = $value OR email = $value) AND is_banned = false AND is_deleted = false LIMIT 1")
+        .query(
+            "SELECT id, username, email, password_hash, created_at, is_banned, is_deleted \
+             FROM users WHERE (username = $value OR email = $value) AND is_banned = false AND is_deleted = false LIMIT 1",
+        )
         .bind(("value", username_or_email.to_string()))
         .await
         .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Database error".to_string()))?;
