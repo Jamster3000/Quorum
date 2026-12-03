@@ -244,7 +244,7 @@ pub async fn signup(
         &payload.password,
         hash_backup_codes,
     )
-        .await
+    .await
     {
         Ok(user) => user,
         Err(e) => {
@@ -629,19 +629,23 @@ pub async fn refresh_token(
         .await
         .is_err()
     {
-        return audited_failure(
-            &db,
-            AuditEvent {
-                log_type: "refresh_token_failed".to_string(),
-                action: Some("Refresh token not found or revoked".to_string()),
-                target_type_table: Some("users".to_string()),
-                target_type_table_id: Some(user_id.clone()),
-                user_id: Some(user_id),
-                ..Default::default()
-            },
-            StatusCode::UNAUTHORIZED,
-            "Invalid or expired refresh token",
-        );
+        if !auth::is_user_active(&db, &user_id).await.unwrap_or(false) {
+            let _ = tokens::delete_all_user_tokens(&db, &user_id).await;
+
+            return audited_failure(
+                &db,
+                AuditEvent {
+                    log_type: "refresh_token_failed".to_string(),
+                    action: Some("Account is banned or deleted".to_string()),
+                    target_type_table: Some("users".to_string()),
+                    target_type_table_id: Some(user_id.clone()),
+                    user_id: Some(user_id),
+                    ..Default::default()
+                },
+                StatusCode::UNAUTHORIZED,
+                "Invalid or expired refresh token",
+            );
+        }
     }
 
     // Rotate: mint a fresh refresh token whose 7-day window starts now, store

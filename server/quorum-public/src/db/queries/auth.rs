@@ -1,6 +1,6 @@
 //! Authentication related database queries
 //!
-//! This file contains functions for Creating an account (signup), login, token management and deleteing a user account.
+//! This file contains functions for Creating an account (signup), login, token management and deleting a user account.
 
 use crate::db::queries::tokens;
 use crate::models::user::UpdateUserProfileRequest;
@@ -194,6 +194,26 @@ pub async fn verify_user_credentials(
             "Invalid username or password".to_string(),
         )),
     }
+}
+
+/// Reports whether a user account is active (not banned and not deleted).
+/// Fails closed: users missing these fields are treated as inactive.
+pub async fn is_user_active(db: &DB, user_id: &str) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    let id = user_id
+        .trim()
+        .strip_prefix("users:")
+        .unwrap_or(user_id.trim());
+    if id.is_empty() {
+        return Ok(false);
+    }
+
+    let query = format!("SELECT is_banned, is_deleted FROM users:{id}");
+    let mut response = db.query(&query).await?;
+    let rows: Vec<serde_json::Value> = response.take(0)?;
+
+    Ok(rows.len() == 1
+        && !rows[0]["is_banned"].as_bool().unwrap_or(true)
+        && !rows[0]["is_deleted"].as_bool().unwrap_or(true))
 }
 
 /// Updates a user's profile information in the database
