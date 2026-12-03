@@ -86,10 +86,7 @@ fn auth_routes(db: DB) -> Router<DB> {
         .route("/auth/me", post(get_user_data))
         .route("/auth/delete", post(delete_account))
         .route("/auth/updateuserprofile", post(update_user_profile))
-        .route_layer(axum_middleware::from_fn_with_state(
-            db.clone(),
-            require_access_token,
-        ));
+        .route_layer(axum_middleware::from_fn(require_access_token));
 
     // Public routes must not require an access token: signup/login mint the
     // first pair, refresh self-authenticates with the refresh token, and
