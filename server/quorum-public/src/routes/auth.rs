@@ -18,6 +18,8 @@ use quorum_core::db::queries::audit_logs::log_audit_event;
 use quorum_core::models::audit_logs::AuditEvent;
 use quorum_core::utility::config::Config;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
+use tokio::sync::mpsc;
 
 //TODO: split this file into some untils or other files. It's quite large and not all of it needs to be within one file I don't think
 #[derive(Debug, Deserialize)]
@@ -93,10 +95,19 @@ fn failure<T: FailureResponse>(
 /// Writes an audit event in the background so the response isn't held up by the write.
 /// Failures are ignored, matching the previous `let _ = log_audit_event(...)` behaviour.
 fn audit(db: &DB, event: AuditEvent) {
-    let db = db.clone();
-    tokio::spawn(async move {
-        let _ = log_audit_event(&db, event).await;
+    static WRITER: OnceLock<mpsc::UnboundedSender<(DB, AuditEvent)>> = OnceLock::new();
+
+    let sender = WRITER.get_or_init(|| {
+        let (sender, mut receiver) = mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            while let Some((db, event)) = receiver.recv().await {
+                let _ = log_audit_event(&db, event).await;
+            }
+        });
+        sender
     });
+
+    let _ = sender.send((db.clone(), event));
 }
 
 /// Logs a failure audit event and returns the standard failure response.
