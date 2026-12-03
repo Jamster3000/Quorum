@@ -66,7 +66,7 @@ pub async fn signup_user(
             username = $username,
             email = $email,
             password_hash = $password_hash,
-            email_backup_codes = $email_backup_codes
+            email_backup_codes = $email_backup_codes,
             is_banned = false,
             is_deleted = false",
         )
