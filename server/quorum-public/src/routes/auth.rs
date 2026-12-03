@@ -597,10 +597,11 @@ pub async fn refresh_token(
     };
 
     let user_id = claims.sub.clone();
+    let token_hash = tokens::hash_token(&payload.refresh_token);
 
     // One query distinguishes all cases: no row or expired -> plain rejection,
     // revoked -> reuse detection, active -> proceed.
-    match tokens::check_refresh_token(&db, &user_id, &payload.refresh_token).await {
+    match tokens::check_refresh_token(&db, &user_id, &token_hash).await {
         Ok(tokens::RefreshTokenStatus::Revoked) => {
             let _ = tokens::delete_all_user_tokens(&db, &user_id).await;
 
@@ -669,16 +670,11 @@ pub async fn refresh_token(
 
     let config = Config::get();
     let expires_at = chrono::Utc::now().timestamp() + (config.jwt_refresh_days * 86400);
+    let new_token_hash = tokens::hash_token(&new_refresh_token);
 
-    if tokens::rotate_refresh_token(
-        &db,
-        &user_id,
-        &payload.refresh_token,
-        &new_refresh_token,
-        expires_at,
-    )
-    .await
-    .is_err()
+    if tokens::rotate_refresh_token(&db, &user_id, &token_hash, &new_token_hash, expires_at)
+        .await
+        .is_err()
     {
         return failure(
             StatusCode::INTERNAL_SERVER_ERROR,

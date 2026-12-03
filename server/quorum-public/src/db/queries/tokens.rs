@@ -19,10 +19,8 @@ pub enum RefreshTokenStatus {
 pub async fn check_refresh_token(
     db: &DB,
     user_id: &str,
-    refresh_token: &str,
+    token_hash: &str,
 ) -> Result<RefreshTokenStatus, Box<dyn Error + Send + Sync>> {
-    let token_hash = hash_token(refresh_token);
-
     let query = "SELECT VALUE [is_revoked, expires_at > time::now()]\
         FROM refresh_tokens
         WHERE user_id = <record> $user_id
@@ -172,7 +170,7 @@ pub async fn delete_all_user_tokens(
 /// let token = "some_refresh_token";
 /// let hashed_token = hash_token(token);
 /// ```
-fn hash_token(token: &str) -> String {
+pub(crate) fn hash_token(token: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(token.as_bytes());
     hex::encode(hasher.finalize())
@@ -194,9 +192,6 @@ pub async fn rotate_refresh_token(
     new_refresh_token: &str,
     expires_at: i64,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
-    let old_hash = hash_token(old_refresh_token);
-    let new_hash = hash_token(new_refresh_token);
-
     let query = r#"
         BEGIN TRANSACTION;
         CREATE refresh_tokens
@@ -211,8 +206,8 @@ pub async fn rotate_refresh_token(
     let response = db
         .query(query)
         .bind(("user_id", format!("users:{user_id}")))
-        .bind(("new_hash", new_hash))
-        .bind(("old_hash", old_hash))
+        .bind(("new_hash", new_refresh_token))
+        .bind(("old_hash", old_refresh_token))
         .bind(("expires_at", expires_at))
         .await?;
 
