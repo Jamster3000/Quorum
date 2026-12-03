@@ -554,25 +554,11 @@ pub async fn get_user_data(
 
 /// Handles token refresh requests
 ///
-/// This endpoint allows clients to obtain a new access token using a valid refresh token. It verifies the refresh token, checks its validity in the database, and rotates both tokens on success: a new refresh token is issued and stored, the presented one is revoked, and a new access token is minted. Presenting a refresh token that has already been revoked revokes every session for the user (reuse detection).
-///
-/// # Arguments
-/// * `State(db)` - Shared state containing the database connection
-/// * `Json(payload)` - The refresh token request payload containing the refresh token
-///
-/// # Returns
-/// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response containing the new access token or an error message
-///
-/// # Error
-/// * `StatusCode::UNAUTHORIZED` - If the refresh token is invalid, expired, of the wrong type, or not found in the database
-/// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error generating the new access token
-///
-/// # Example
-/// ```rust
-/// let payload = RefreshTokenRequest {
-///     refresh_token: "valid_refresh_token".to_string(),
-/// };
-/// ```
+/// Verifies the refresh token's signature, checks its status in the database in
+/// one query, checks the account is active, then atomically rotates both tokens
+/// in a single transaction: the new refresh token is stored and the presented
+/// one is revoked together. Presenting a revoked token again revokes every
+/// session for the user (reuse detection).
 pub async fn refresh_token(
     State(db): State<DB>,
     Json(payload): Json<RefreshTokenRequest>,
@@ -601,20 +587,52 @@ pub async fn refresh_token(
 
     let user_id = claims.sub.clone();
 
-    // Reuse detection: this token's own record is marked revoked, so it was
-    // already rotated or the session ended, and it is being presented again.
-    // Treat that as a possible theft and kill every session for the user.
-    if tokens::is_refresh_token_revoked(&db, &user_id, &payload.refresh_token)
-        .await
-        .unwrap_or(false)
-    {
+    // One query distinguishes all cases: no row or expired -> plain rejection,
+    // revoked -> reuse detection, active -> proceed.
+    match tokens::check_refresh_token(&db, &user_id, &payload.refresh_token).await {
+        Ok(tokens::RefreshTokenStatus::Revoked) => {
+            let _ = tokens::delete_all_user_tokens(&db, &user_id).await;
+
+            return audited_failure(
+                &db,
+                AuditEvent {
+                    log_type: "refresh_token_reuse_detected".to_string(),
+                    action: Some("Revoked refresh token was presented again".to_string()),
+                    target_type_table: Some("users".to_string()),
+                    target_type_table_id: Some(user_id.clone()),
+                    user_id: Some(user_id),
+                    ..Default::default()
+                },
+                StatusCode::UNAUTHORIZED,
+                "Invalid or expired refresh token",
+            );
+        }
+        Ok(tokens::RefreshTokenStatus::Invalid) | Err(_) => {
+            return audited_failure(
+                &db,
+                AuditEvent {
+                    log_type: "refresh_token_failed".to_string(),
+                    action: Some("Refresh token not found or revoked".to_string()),
+                    target_type_table: Some("users".to_string()),
+                    target_type_table_id: Some(user_id.clone()),
+                    user_id: Some(user_id),
+                    ..Default::default()
+                },
+                StatusCode::UNAUTHORIZED,
+                "Invalid or expired refresh token",
+            );
+        }
+        Ok(tokens::RefreshTokenStatus::Active) => {}
+    }
+
+    if !auth::is_user_active(&db, &user_id).await.unwrap_or(false) {
         let _ = tokens::delete_all_user_tokens(&db, &user_id).await;
 
         return audited_failure(
             &db,
             AuditEvent {
-                log_type: "refresh_token_reuse_detected".to_string(),
-                action: Some("Revoked refresh token was presented again".to_string()),
+                log_type: "refresh_token_failed".to_string(),
+                action: Some("Account is banned or deleted".to_string()),
                 target_type_table: Some("users".to_string()),
                 target_type_table_id: Some(user_id.clone()),
                 user_id: Some(user_id),
@@ -625,32 +643,9 @@ pub async fn refresh_token(
         );
     }
 
-    if tokens::validate_refresh_token(&db, &user_id, &payload.refresh_token)
-        .await
-        .is_err()
-    {
-        if !auth::is_user_active(&db, &user_id).await.unwrap_or(false) {
-            let _ = tokens::delete_all_user_tokens(&db, &user_id).await;
-
-            return audited_failure(
-                &db,
-                AuditEvent {
-                    log_type: "refresh_token_failed".to_string(),
-                    action: Some("Account is banned or deleted".to_string()),
-                    target_type_table: Some("users".to_string()),
-                    target_type_table_id: Some(user_id.clone()),
-                    user_id: Some(user_id),
-                    ..Default::default()
-                },
-                StatusCode::UNAUTHORIZED,
-                "Invalid or expired refresh token",
-            );
-        }
-    }
-
-    // Rotate: mint a fresh refresh token whose 7-day window starts now, store
-    // it, then revoke the presented one. Storing first means a failure leaves
-    // the old token usable; revoking second makes the old token single-use.
+    // Rotate: mint a fresh refresh token whose 7-day window starts now, then
+    // store it and revoke the presented one in a single transaction. Either
+    // both succeed or neither does, so the old token stays single-use.
     let new_refresh_token = match jwt::generate_refresh_token(&claims.sub, &claims.username) {
         Ok(token) => token,
         Err(_) => {
@@ -664,23 +659,19 @@ pub async fn refresh_token(
     let config = Config::get();
     let expires_at = chrono::Utc::now().timestamp() + (config.jwt_refresh_days * 86400);
 
-    if tokens::store_refresh_token(&db, &user_id, &new_refresh_token, expires_at)
-        .await
-        .is_err()
+    if tokens::rotate_refresh_token(
+        &db,
+        &user_id,
+        &payload.refresh_token,
+        &new_refresh_token,
+        expires_at,
+    )
+    .await
+    .is_err()
     {
         return failure(
             StatusCode::INTERNAL_SERVER_ERROR,
-            "Failed to store refresh token",
-        );
-    }
-
-    if tokens::revoke_refresh_token(&db, &payload.refresh_token)
-        .await
-        .is_err()
-    {
-        return failure(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Failed to revoke old refresh token",
+            "Failed to rotate refresh token",
         );
     }
 
