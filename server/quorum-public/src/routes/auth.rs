@@ -270,15 +270,17 @@ pub async fn signup(
                 StatusCode::INTERNAL_SERVER_ERROR
             };
 
+            let response_message = format!("Failed to create user: {message}");
+
             return audited_failure(
                 &db,
                 AuditEvent {
                     log_type: "signup_failed".to_string(),
-                    action: Some(message.clone()),
+                    action: Some(message),
                     ..Default::default()
                 },
                 status,
-                format!("Failed to create user: {message}"),
+                response_message,
             );
         }
     };
@@ -293,16 +295,7 @@ pub async fn signup(
         Err((status, message)) => return failure(status, message),
     };
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "signup_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("signup_success", user_id));
 
     (
         StatusCode::CREATED,
@@ -369,16 +362,7 @@ pub async fn login(
         Err((status, message)) => return failure(status, message),
     };
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "login_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("login_success", user_id));
 
     (
         StatusCode::OK,
@@ -543,16 +527,7 @@ pub async fn get_user_data(
         }
     }
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "get_user_data_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("get_user_data_success", user_id));
 
     (
         StatusCode::OK,
@@ -693,16 +668,7 @@ pub async fn refresh_token(
         }
     };
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "refresh_token_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("refresh_token_success", user_id));
 
     (
         StatusCode::OK,
@@ -850,13 +816,7 @@ pub async fn update_user_profile(
 
     audit(
         &db,
-        AuditEvent {
-            log_type: "update_user_profile_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
+        AuditEvent::for_user("update_user_profile_success", user_id),
     );
 
     (
