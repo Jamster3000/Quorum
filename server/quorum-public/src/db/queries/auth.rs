@@ -3,7 +3,6 @@
 //! This file contains functions for Creating an account (signup), login, token management and deleting a user account.
 
 use crate::db::queries::tokens;
-use crate::models::user::UpdateUserProfileRequest;
 use crate::models::user::User;
 use crate::utility::auth_common::check_email_address;
 use axum::http::StatusCode;
@@ -43,7 +42,7 @@ pub async fn signup_user(
     db: &DB,
     username: &str,
     email: Option<&str>,
-    password: &str,
+    password: String,
     email_backup_codes: Option<Vec<String>>,
 ) -> Result<User, Box<dyn Error + Send + Sync>> {
     if password.len() < 12 || password.len() > 35 {
@@ -155,11 +154,11 @@ pub async fn delete_user_by_id(db: &DB, user_id: &str) -> Result<(), Box<dyn Err
 pub async fn verify_user_credentials(
     db: &DB,
     username_or_email: &str,
-    password: &str,
+    password: String,
 ) -> Result<User, (StatusCode, String)> {
     let mut response = db
         .query(
-            "SELECT id, username, email, password_hash, created_at, is_banned, is_deleted \
+            "SELECT id, username, email, password_hash, created_at, is_banned, is_deleted
              FROM users WHERE (username = $value OR email = $value) AND is_banned = false AND is_deleted = false LIMIT 1",
         )
         .bind(("value", username_or_email.to_string()))
@@ -174,19 +173,19 @@ pub async fn verify_user_credentials(
     })?;
 
     match user {
-        Some(u) => {
-            if let Some(ref hash) = u.password_hash {
-                if crate::utility::auth_common::verify(password, hash)
-                    .await
-                    .unwrap_or(false)
-                {
-                    Ok(u)
-                } else {
-                    Err((
-                        StatusCode::UNAUTHORIZED,
-                        "Invalid username or password".to_string(),
-                    ))
-                }
+        Some(mut u) => {
+            let Some(hash) = u.password_hash.take() else {
+                return Err((
+                    StatusCode::UNAUTHORIZED,
+                    "Invalid username or password".to_string(),
+                ));
+            };
+
+            if crate::utility::auth_common::verify(password, hash)
+                .await
+                .unwrap_or(false)
+            {
+                Ok(u)
             } else {
                 Err((
                     StatusCode::UNAUTHORIZED,
@@ -250,15 +249,16 @@ pub async fn is_user_active(db: &DB, user_id: &str) -> Result<bool, Box<dyn Erro
 pub async fn update_user_profile(
     db: &DB,
     user_id: &str,
-    payload: &UpdateUserProfileRequest,
+    email: Option<String>,
+    username: String,
 ) -> Result<User, (StatusCode, String)> {
     let mut response = db
         .query(format!(
             "UPDATE ONLY users:{} SET email = $email, username = $username RETURN AFTER",
             user_id
         ))
-        .bind(("email", payload.email.clone()))
-        .bind(("username", payload.username.clone()))
+        .bind(("email", email))
+        .bind(("username", username))
         .await
         .map_err(|_| {
             (

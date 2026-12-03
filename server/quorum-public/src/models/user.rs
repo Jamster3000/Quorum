@@ -91,11 +91,11 @@ pub struct EmailBackupCode {
 }
 
 impl User {
-    pub fn to_response(&self) -> UserResponse {
+    pub fn to_response(self) -> UserResponse {
         UserResponse {
             id: record_id_to_string(&self.id).unwrap_or_else(|_| format!("{:?}", self.id.key)),
-            username: self.username.clone(),
-            email: self.email.clone(),
+            username: self.username,
+            email: self.email,
             created_at: self.created_at,
         }
     }

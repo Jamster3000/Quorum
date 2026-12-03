@@ -190,7 +190,7 @@ fn generate_backup_code_pair() -> (Vec<String>, Vec<String>) {
 async fn verify_user_credentials(
     db: &DB,
     username_or_email: &str,
-    password: &str,
+    password: String,
 ) -> Result<User, (StatusCode, String)> {
     auth::verify_user_credentials(db, username_or_email, password)
         .await
@@ -252,7 +252,7 @@ pub async fn signup(
         &db,
         &payload.username,
         payload.email.as_deref(),
-        &payload.password,
+        payload.password,
         hash_backup_codes,
     )
     .await
@@ -345,7 +345,7 @@ pub async fn login(
     Json(payload): Json<LoginRequest>,
 ) -> (StatusCode, Json<AuthTokenResponse>) {
     let user =
-        match verify_user_credentials(&db, &payload.username_or_email, &payload.password).await {
+        match verify_user_credentials(&db, &payload.username_or_email, payload.password).await {
             Ok(user) => user,
             Err((status, message)) => return failure(status, message),
         };
@@ -417,26 +417,29 @@ pub async fn delete_account(
 ) -> (StatusCode, Json<AuthTokenResponse>) {
     let user_id = auth.0.sub;
 
-    let _user =
-        match auth::verify_user_credentials(&db, &payload.username_or_email, &payload.password)
-            .await
-        {
-            Ok(user) => user,
-            Err((status, message)) => {
-                return audited_failure(
-                    &db,
-                    AuditEvent {
-                        log_type: "delete_account_failed".to_string(),
-                        action: Some(message.clone()),
-                        target_type_table: Some("users".to_string()),
-                        target_type_table_id: Some(user_id.clone()),
-                        ..Default::default()
-                    },
-                    status,
-                    message,
-                );
-            }
-        };
+    let _user = match auth::verify_user_credentials(
+        &db,
+        &payload.username_or_email,
+        payload.password,
+    )
+    .await
+    {
+        Ok(user) => user,
+        Err((status, message)) => {
+            return audited_failure(
+                &db,
+                AuditEvent {
+                    log_type: "delete_account_failed".to_string(),
+                    action: Some(message.clone()),
+                    target_type_table: Some("users".to_string()),
+                    target_type_table_id: Some(user_id.clone()),
+                    ..Default::default()
+                },
+                status,
+                message,
+            );
+        }
+    };
 
     if auth::delete_user_by_id(&db, &user_id).await.is_err() {
         return failure(
@@ -490,7 +493,7 @@ pub async fn get_user_data(
     let user_id = auth.0.sub;
 
     let user =
-        match verify_user_credentials(&db, &payload.username_or_email, &payload.password).await {
+        match verify_user_credentials(&db, &payload.username_or_email, payload.password).await {
             Ok(user) => user,
             Err((status, message)) => {
                 return audited_failure(
@@ -827,7 +830,8 @@ pub async fn update_user_profile(
         return failure(StatusCode::BAD_REQUEST, "Username cannot be empty");
     }
 
-    let user = match auth::update_user_profile(&db, &user_id, &payload).await {
+    let user = match auth::update_user_profile(&db, &user_id, payload.email, payload.username).await
+    {
         Ok(user) => user,
         Err((status, message)) => {
             return audited_failure(
