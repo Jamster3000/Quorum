@@ -239,21 +239,19 @@ pub async fn signup(
     State(db): State<DB>,
     Json(payload): Json<SignupRequest>,
 ) -> (StatusCode, Json<SignupResponse>) {
-    let backup_codes = if payload.email.is_none() {
-        Some(generate_backup_code_pair())
+    let (plain_backup_codes, hashed_backup_codes) = if payload.email.is_none() {
+        let (plain, hashed) = generate_backup_code_pair();
+        (Some(plain), Some(hashed))
     } else {
-        None
+        (None, None)
     };
-
-    let hash_backup_codes = backup_codes.as_ref().map(|(_, hashed)| hashed.clone());
-    let plain_backup_codes = backup_codes.map(|(plain, _)| plain);
 
     let user = match auth::signup_user(
         &db,
         &payload.username,
         payload.email.as_deref(),
         payload.password,
-        hash_backup_codes,
+        hashed_backup_codes,
     )
     .await
     {
