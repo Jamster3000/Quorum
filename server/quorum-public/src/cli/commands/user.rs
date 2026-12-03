@@ -1,9 +1,9 @@
-use std::error::Error;
+use crate::db::queries::auth::{delete_user_by_id, get_user_full, list_users};
 use colored::Colorize;
 use quorum_core::cli::commands::help::RULE;
 use quorum_core::cli::registry::CmdCtx;
-use crate::db::queries::auth::{delete_user_by_id, get_user_full, list_users};
 use quorum_core::db::init::DB;
+use std::error::Error;
 
 async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + Send + Sync>> {
     let term = term.trim();
@@ -15,7 +15,7 @@ async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + 
         .filter(|u| {
             u.username.to_lowercase() == term_lower
                 || u.email.as_deref().map(|e| e.to_lowercase()).as_deref()
-                == Some(term_lower.as_str())
+                    == Some(term_lower.as_str())
                 || u.id.to_lowercase() == term_lower
                 || u.id.trim_start_matches("users:") == term_lower
         })
@@ -27,10 +27,10 @@ async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + 
             .filter(|u| {
                 u.username.to_lowercase().contains(&term_lower)
                     || u.email
-                    .as_deref()
-                    .map(|e| e.to_lowercase())
-                    .unwrap_or_default()
-                    .contains(&term_lower)
+                        .as_deref()
+                        .map(|e| e.to_lowercase())
+                        .unwrap_or_default()
+                        .contains(&term_lower)
                     || u.id.to_lowercase().contains(&term_lower)
             })
             .collect()
@@ -47,7 +47,7 @@ async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + 
             term,
             term
         )
-            .into()),
+        .into()),
     }
 }
 
