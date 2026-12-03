@@ -154,11 +154,15 @@ jobs:
           needs.dependency-review.result == 'failure'
         run: exit 1
 
-      - run: echo "All required checks passed"
+      - run: echo "All required checks passed."
 
   build-and-docs:
     needs: ci
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() &&
+      needs.ci.result == 'success' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
