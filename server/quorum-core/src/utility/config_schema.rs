@@ -175,6 +175,9 @@ define_config_schema!(
     jwt_access_minutes, i64, 15, "Authentication", false, "How long an access token remains valid, in minutes",
     jwt_refresh_days, i64, 7, "Authentication", false, "How long a refresh token remains valid, in days",
 
+    // Server authentication
+    session_timeout_mins, u64, 20, "Server Authentication", true, "How long the admin is remained logged in the server for before needing to login again. This should remain at 20 minutes or less",
+
     // Testing & Rate Limits
     enable_testing, bool, false, "Testing & Rate Limits", false, "Whether to run the test suite on server startup",
     default_per_second, u64, 100, "Testing & Rate Limits", false, "Rate limit: sustained request rate for standard endpoints",
