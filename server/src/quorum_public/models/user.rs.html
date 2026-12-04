@@ -91,11 +91,11 @@
 <a href=#91 id=91 data-nosnippet>91</a>}
 <a href=#92 id=92 data-nosnippet>92</a>
 <a href=#93 id=93 data-nosnippet>93</a><span class="kw">impl </span>User {
-<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">pub fn </span>to_response(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; UserResponse {
+<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">pub fn </span>to_response(<span class="self">self</span>) -&gt; UserResponse {
 <a href=#95 id=95 data-nosnippet>95</a>        UserResponse {
 <a href=#96 id=96 data-nosnippet>96</a>            id: record_id_to_string(<span class="kw-2">&amp;</span><span class="self">self</span>.id).unwrap_or_else(|<span class="kw">_</span>| <span class="macro">format!</span>(<span class="string">"{:?}"</span>, <span class="self">self</span>.id.key)),
-<a href=#97 id=97 data-nosnippet>97</a>            username: <span class="self">self</span>.username.clone(),
-<a href=#98 id=98 data-nosnippet>98</a>            email: <span class="self">self</span>.email.clone(),
+<a href=#97 id=97 data-nosnippet>97</a>            username: <span class="self">self</span>.username,
+<a href=#98 id=98 data-nosnippet>98</a>            email: <span class="self">self</span>.email,
 <a href=#99 id=99 data-nosnippet>99</a>            created_at: <span class="self">self</span>.created_at,
 <a href=#100 id=100 data-nosnippet>100</a>        }
 <a href=#101 id=101 data-nosnippet>101</a>    }
