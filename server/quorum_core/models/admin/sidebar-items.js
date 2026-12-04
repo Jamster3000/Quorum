@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["SESSION_TIMEOUT_MINS"],"struct":["AdminSession"]};
+window.SIDEBAR_ITEMS = {"struct":["AdminSession"]};
