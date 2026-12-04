@@ -103,9 +103,7 @@ pub fn get_argon2() -> Argon2<'static> {
 ///
 /// Argon2 allocates tens of MiB and burns significant CPU, which would otherwise
 /// stall the tokio runtime's async workers.
-pub async fn hash(plaintext: &str) -> Result<String, String> {
-    let plaintext = plaintext.to_string();
-
+pub async fn hash(plaintext: String) -> Result<String, String> {
     spawn_blocking(move || {
         let argon2 = get_argon2();
         let salt = SaltString::generate(&mut OsRng);
@@ -122,10 +120,7 @@ pub async fn hash(plaintext: &str) -> Result<String, String> {
 ///
 /// The memory and time parameters are taken from the stored PHC hash string, not
 /// from `get_argon2()`, so hashes created with older parameters still verify.
-pub async fn verify(plaintext: &str, stored_hash: &str) -> Result<bool, String> {
-    let plaintext = plaintext.to_string();
-    let stored_hash = stored_hash.to_string();
-
+pub async fn verify(plaintext: String, stored_hash: String) -> Result<bool, String> {
     spawn_blocking(move || {
         let argon2 = get_argon2();
         let parsed_hash =

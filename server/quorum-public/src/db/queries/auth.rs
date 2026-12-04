@@ -1,9 +1,8 @@
 //! Authentication related database queries
 //!
-//! This file contains functions for Creating an account (signup), login, token management and deleteing a user account.
+//! This file contains functions for Creating an account (signup), login, token management and deleting a user account.
 
 use crate::db::queries::tokens;
-use crate::models::user::UpdateUserProfileRequest;
 use crate::models::user::User;
 use crate::utility::auth_common::check_email_address;
 use axum::http::StatusCode;
@@ -43,7 +42,7 @@ pub async fn signup_user(
     db: &DB,
     username: &str,
     email: Option<&str>,
-    password: &str,
+    password: String,
     email_backup_codes: Option<Vec<String>>,
 ) -> Result<User, Box<dyn Error + Send + Sync>> {
     if password.len() < 12 || password.len() > 35 {
@@ -66,7 +65,9 @@ pub async fn signup_user(
             username = $username,
             email = $email,
             password_hash = $password_hash,
-            email_backup_codes = $email_backup_codes",
+            email_backup_codes = $email_backup_codes,
+            is_banned = false,
+            is_deleted = false",
         )
         .bind(("username", username.to_string()))
         .bind(("email", email.map(|e| e.to_string())))
@@ -153,10 +154,13 @@ pub async fn delete_user_by_id(db: &DB, user_id: &str) -> Result<(), Box<dyn Err
 pub async fn verify_user_credentials(
     db: &DB,
     username_or_email: &str,
-    password: &str,
+    password: String,
 ) -> Result<User, (StatusCode, String)> {
     let mut response = db
-        .query("SELECT * FROM users WHERE (username = $value OR email = $value) AND is_banned = false AND is_deleted = false LIMIT 1")
+        .query(
+            "SELECT id, username, email, password_hash, created_at, is_banned, is_deleted
+             FROM users WHERE (username = $value OR email = $value) AND is_banned = false AND is_deleted = false LIMIT 1",
+        )
         .bind(("value", username_or_email.to_string()))
         .await
         .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Database error".to_string()))?;
@@ -169,19 +173,19 @@ pub async fn verify_user_credentials(
     })?;
 
     match user {
-        Some(u) => {
-            if let Some(ref hash) = u.password_hash {
-                if crate::utility::auth_common::verify(password, hash)
-                    .await
-                    .unwrap_or(false)
-                {
-                    Ok(u)
-                } else {
-                    Err((
-                        StatusCode::UNAUTHORIZED,
-                        "Invalid username or password".to_string(),
-                    ))
-                }
+        Some(mut u) => {
+            let Some(hash) = u.password_hash.take() else {
+                return Err((
+                    StatusCode::UNAUTHORIZED,
+                    "Invalid username or password".to_string(),
+                ));
+            };
+
+            if crate::utility::auth_common::verify(password, hash)
+                .await
+                .unwrap_or(false)
+            {
+                Ok(u)
             } else {
                 Err((
                     StatusCode::UNAUTHORIZED,
@@ -194,6 +198,26 @@ pub async fn verify_user_credentials(
             "Invalid username or password".to_string(),
         )),
     }
+}
+
+/// Reports whether a user account is active (not banned and not deleted).
+/// Fails closed: users missing these fields are treated as inactive.
+pub async fn is_user_active(db: &DB, user_id: &str) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    let id = user_id
+        .trim()
+        .strip_prefix("users:")
+        .unwrap_or(user_id.trim());
+    if id.is_empty() {
+        return Ok(false);
+    }
+
+    let query = format!("SELECT is_banned, is_deleted FROM users:{id}");
+    let mut response = db.query(&query).await?;
+    let rows: Vec<serde_json::Value> = response.take(0)?;
+
+    Ok(rows.len() == 1
+        && !rows[0]["is_banned"].as_bool().unwrap_or(true)
+        && !rows[0]["is_deleted"].as_bool().unwrap_or(true))
 }
 
 /// Updates a user's profile information in the database
@@ -225,15 +249,16 @@ pub async fn verify_user_credentials(
 pub async fn update_user_profile(
     db: &DB,
     user_id: &str,
-    payload: &UpdateUserProfileRequest,
+    email: Option<String>,
+    username: String,
 ) -> Result<User, (StatusCode, String)> {
     let mut response = db
         .query(format!(
             "UPDATE ONLY users:{} SET email = $email, username = $username RETURN AFTER",
             user_id
         ))
-        .bind(("email", payload.email.clone()))
-        .bind(("username", payload.username.clone()))
+        .bind(("email", email))
+        .bind(("username", username))
         .await
         .map_err(|_| {
             (

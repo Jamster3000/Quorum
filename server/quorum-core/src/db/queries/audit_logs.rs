@@ -82,6 +82,13 @@ pub async fn log_audit_event(
         key: RecordIdKey::String(id),
     });
 
+    // When the event names the users table with no explicit target id, the
+    // target is the acting user's own record. The SQL below then reuses the
+    // already-bound $user_id value for that column instead of requiring a
+    // second cloned copy of the id.
+    let target_from_user =
+        event.target_type_table_id.is_none() && event.target_type_table.as_deref() == Some("users");
+
     let target_table_id = match (event.target_type_table, event.target_type_table_id) {
         (Some(table), Some(id)) => Some(RecordId {
             table: table.into(),
@@ -90,24 +97,37 @@ pub async fn log_audit_event(
         _ => None,
     };
 
-    let _response = db
-        .query(
-            "CREATE audit_logs SET
-                log_type_id = $log_type_id,
-                action_type_id = $action_type_id,
-                target_type_table_id = $target_type_table_id,
-                new_value = $new_value,
-                old_value = $old_value,
-                user_id = $user_id",
-        )
+    let query = if target_from_user {
+        "CREATE audit_logs SET
+            log_type_id = $log_type_id,
+            action_type_id = $action_type_id,
+            target_type_table_id = $user_id,
+            new_value = $new_value,
+            old_value = $old_value,
+            user_id = $user_id"
+    } else {
+        "CREATE audit_logs SET
+            log_type_id = $log_type_id,
+            action_type_id = $action_type_id,
+            target_type_table_id = $target_type_table_id,
+            new_value = $new_value,
+            old_value = $old_value,
+            user_id = $user_id"
+    };
+
+    let mut builder = db
+        .query(query)
         .bind(("log_type_id", log_type_id))
         .bind(("action_type_id", action_type_id))
-        .bind(("target_type_table_id", target_table_id))
         .bind(("new_value", event.new_value))
         .bind(("old_value", event.old_value))
-        .bind(("user_id", user_record_id))
-        .await?
-        .check()?;
+        .bind(("user_id", user_record_id));
+
+    if !target_from_user {
+        builder = builder.bind(("target_type_table_id", target_table_id));
+    }
+
+    builder.await?.check()?;
 
     Ok(())
 }

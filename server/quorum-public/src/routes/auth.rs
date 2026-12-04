@@ -18,6 +18,8 @@ use quorum_core::db::queries::audit_logs::log_audit_event;
 use quorum_core::models::audit_logs::AuditEvent;
 use quorum_core::utility::config::Config;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
+use tokio::sync::mpsc;
 
 //TODO: split this file into some untils or other files. It's quite large and not all of it needs to be within one file I don't think
 #[derive(Debug, Deserialize)]
@@ -93,10 +95,19 @@ fn failure<T: FailureResponse>(
 /// Writes an audit event in the background so the response isn't held up by the write.
 /// Failures are ignored, matching the previous `let _ = log_audit_event(...)` behaviour.
 fn audit(db: &DB, event: AuditEvent) {
-    let db = db.clone();
-    tokio::spawn(async move {
-        let _ = log_audit_event(&db, event).await;
+    static WRITER: OnceLock<mpsc::UnboundedSender<(DB, AuditEvent)>> = OnceLock::new();
+
+    let sender = WRITER.get_or_init(|| {
+        let (sender, mut receiver) = mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            while let Some((db, event)) = receiver.recv().await {
+                let _ = log_audit_event(&db, event).await;
+            }
+        });
+        sender
     });
+
+    let _ = sender.send((db.clone(), event));
 }
 
 /// Logs a failure audit event and returns the standard failure response.
@@ -179,7 +190,7 @@ fn generate_backup_code_pair() -> (Vec<String>, Vec<String>) {
 async fn verify_user_credentials(
     db: &DB,
     username_or_email: &str,
-    password: &str,
+    password: String,
 ) -> Result<User, (StatusCode, String)> {
     auth::verify_user_credentials(db, username_or_email, password)
         .await
@@ -228,23 +239,21 @@ pub async fn signup(
     State(db): State<DB>,
     Json(payload): Json<SignupRequest>,
 ) -> (StatusCode, Json<SignupResponse>) {
-    let backup_codes = if payload.email.is_none() {
-        Some(generate_backup_code_pair())
+    let (plain_backup_codes, hashed_backup_codes) = if payload.email.is_none() {
+        let (plain, hashed) = generate_backup_code_pair();
+        (Some(plain), Some(hashed))
     } else {
-        None
+        (None, None)
     };
-
-    let hash_backup_codes = backup_codes.as_ref().map(|(_, hashed)| hashed.clone());
-    let plain_backup_codes = backup_codes.map(|(plain, _)| plain);
 
     let user = match auth::signup_user(
         &db,
         &payload.username,
         payload.email.as_deref(),
-        &payload.password,
-        hash_backup_codes,
+        payload.password,
+        hashed_backup_codes,
     )
-        .await
+    .await
     {
         Ok(user) => user,
         Err(e) => {
@@ -261,15 +270,17 @@ pub async fn signup(
                 StatusCode::INTERNAL_SERVER_ERROR
             };
 
+            let response_message = format!("Failed to create user: {message}");
+
             return audited_failure(
                 &db,
                 AuditEvent {
                     log_type: "signup_failed".to_string(),
-                    action: Some(message.clone()),
+                    action: Some(message),
                     ..Default::default()
                 },
                 status,
-                format!("Failed to create user: {message}"),
+                response_message,
             );
         }
     };
@@ -284,16 +295,7 @@ pub async fn signup(
         Err((status, message)) => return failure(status, message),
     };
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "signup_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("signup_success", user_id));
 
     (
         StatusCode::CREATED,
@@ -334,7 +336,7 @@ pub async fn login(
     Json(payload): Json<LoginRequest>,
 ) -> (StatusCode, Json<AuthTokenResponse>) {
     let user =
-        match verify_user_credentials(&db, &payload.username_or_email, &payload.password).await {
+        match verify_user_credentials(&db, &payload.username_or_email, payload.password).await {
             Ok(user) => user,
             Err((status, message)) => return failure(status, message),
         };
@@ -360,16 +362,7 @@ pub async fn login(
         Err((status, message)) => return failure(status, message),
     };
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "login_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("login_success", user_id));
 
     (
         StatusCode::OK,
@@ -406,26 +399,29 @@ pub async fn delete_account(
 ) -> (StatusCode, Json<AuthTokenResponse>) {
     let user_id = auth.0.sub;
 
-    let _user =
-        match auth::verify_user_credentials(&db, &payload.username_or_email, &payload.password)
-            .await
-        {
-            Ok(user) => user,
-            Err((status, message)) => {
-                return audited_failure(
-                    &db,
-                    AuditEvent {
-                        log_type: "delete_account_failed".to_string(),
-                        action: Some(message.clone()),
-                        target_type_table: Some("users".to_string()),
-                        target_type_table_id: Some(user_id.clone()),
-                        ..Default::default()
-                    },
-                    status,
-                    message,
-                );
-            }
-        };
+    let _user = match auth::verify_user_credentials(
+        &db,
+        &payload.username_or_email,
+        payload.password,
+    )
+    .await
+    {
+        Ok(user) => user,
+        Err((status, message)) => {
+            return audited_failure(
+                &db,
+                AuditEvent {
+                    log_type: "delete_account_failed".to_string(),
+                    action: Some(message.clone()),
+                    target_type_table: Some("users".to_string()),
+                    target_type_table_id: Some(user_id.clone()),
+                    ..Default::default()
+                },
+                status,
+                message,
+            );
+        }
+    };
 
     if auth::delete_user_by_id(&db, &user_id).await.is_err() {
         return failure(
@@ -479,7 +475,7 @@ pub async fn get_user_data(
     let user_id = auth.0.sub;
 
     let user =
-        match verify_user_credentials(&db, &payload.username_or_email, &payload.password).await {
+        match verify_user_credentials(&db, &payload.username_or_email, payload.password).await {
             Ok(user) => user,
             Err((status, message)) => {
                 return audited_failure(
@@ -531,16 +527,7 @@ pub async fn get_user_data(
         }
     }
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "get_user_data_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("get_user_data_success", user_id));
 
     (
         StatusCode::OK,
@@ -554,25 +541,11 @@ pub async fn get_user_data(
 
 /// Handles token refresh requests
 ///
-/// This endpoint allows clients to obtain a new access token using a valid refresh token. It verifies the refresh token, checks its validity in the database, and rotates both tokens on success: a new refresh token is issued and stored, the presented one is revoked, and a new access token is minted. Presenting a refresh token that has already been revoked revokes every session for the user (reuse detection).
-///
-/// # Arguments
-/// * `State(db)` - Shared state containing the database connection
-/// * `Json(payload)` - The refresh token request payload containing the refresh token
-///
-/// # Returns
-/// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response containing the new access token or an error message
-///
-/// # Error
-/// * `StatusCode::UNAUTHORIZED` - If the refresh token is invalid, expired, of the wrong type, or not found in the database
-/// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error generating the new access token
-///
-/// # Example
-/// ```rust
-/// let payload = RefreshTokenRequest {
-///     refresh_token: "valid_refresh_token".to_string(),
-/// };
-/// ```
+/// Verifies the refresh token's signature, checks its status in the database in
+/// one query, checks the account is active, then atomically rotates both tokens
+/// in a single transaction: the new refresh token is stored and the presented
+/// one is revoked together. Presenting a revoked token again revokes every
+/// session for the user (reuse detection).
 pub async fn refresh_token(
     State(db): State<DB>,
     Json(payload): Json<RefreshTokenRequest>,
@@ -600,40 +573,54 @@ pub async fn refresh_token(
     };
 
     let user_id = claims.sub.clone();
+    let token_hash = tokens::hash_token(&payload.refresh_token);
 
-    // Reuse detection: this token's own record is marked revoked, so it was
-    // already rotated or the session ended, and it is being presented again.
-    // Treat that as a possible theft and kill every session for the user.
-    if tokens::is_refresh_token_revoked(&db, &user_id, &payload.refresh_token)
-        .await
-        .unwrap_or(false)
-    {
+    // One query distinguishes all cases: no row or expired -> plain rejection,
+    // revoked -> reuse detection, active -> proceed.
+    match tokens::check_refresh_token(&db, &user_id, &token_hash).await {
+        Ok(tokens::RefreshTokenStatus::Revoked) => {
+            let _ = tokens::delete_all_user_tokens(&db, &user_id).await;
+
+            return audited_failure(
+                &db,
+                AuditEvent {
+                    log_type: "refresh_token_reuse_detected".to_string(),
+                    action: Some("Revoked refresh token was presented again".to_string()),
+                    target_type_table: Some("users".to_string()),
+                    target_type_table_id: Some(user_id.clone()),
+                    user_id: Some(user_id),
+                    ..Default::default()
+                },
+                StatusCode::UNAUTHORIZED,
+                "Invalid or expired refresh token",
+            );
+        }
+        Ok(tokens::RefreshTokenStatus::Invalid) | Err(_) => {
+            return audited_failure(
+                &db,
+                AuditEvent {
+                    log_type: "refresh_token_failed".to_string(),
+                    action: Some("Refresh token not found or revoked".to_string()),
+                    target_type_table: Some("users".to_string()),
+                    target_type_table_id: Some(user_id.clone()),
+                    user_id: Some(user_id),
+                    ..Default::default()
+                },
+                StatusCode::UNAUTHORIZED,
+                "Invalid or expired refresh token",
+            );
+        }
+        Ok(tokens::RefreshTokenStatus::Active) => {}
+    }
+
+    if !auth::is_user_active(&db, &user_id).await.unwrap_or(false) {
         let _ = tokens::delete_all_user_tokens(&db, &user_id).await;
 
         return audited_failure(
             &db,
             AuditEvent {
-                log_type: "refresh_token_reuse_detected".to_string(),
-                action: Some("Revoked refresh token was presented again".to_string()),
-                target_type_table: Some("users".to_string()),
-                target_type_table_id: Some(user_id.clone()),
-                user_id: Some(user_id),
-                ..Default::default()
-            },
-            StatusCode::UNAUTHORIZED,
-            "Invalid or expired refresh token",
-        );
-    }
-
-    if tokens::validate_refresh_token(&db, &user_id, &payload.refresh_token)
-        .await
-        .is_err()
-    {
-        return audited_failure(
-            &db,
-            AuditEvent {
                 log_type: "refresh_token_failed".to_string(),
-                action: Some("Refresh token not found or revoked".to_string()),
+                action: Some("Account is banned or deleted".to_string()),
                 target_type_table: Some("users".to_string()),
                 target_type_table_id: Some(user_id.clone()),
                 user_id: Some(user_id),
@@ -644,9 +631,9 @@ pub async fn refresh_token(
         );
     }
 
-    // Rotate: mint a fresh refresh token whose 7-day window starts now, store
-    // it, then revoke the presented one. Storing first means a failure leaves
-    // the old token usable; revoking second makes the old token single-use.
+    // Rotate: mint a fresh refresh token whose 7-day window starts now, then
+    // store it and revoke the presented one in a single transaction. Either
+    // both succeed or neither does, so the old token stays single-use.
     let new_refresh_token = match jwt::generate_refresh_token(&claims.sub, &claims.username) {
         Ok(token) => token,
         Err(_) => {
@@ -659,24 +646,15 @@ pub async fn refresh_token(
 
     let config = Config::get();
     let expires_at = chrono::Utc::now().timestamp() + (config.jwt_refresh_days * 86400);
+    let new_token_hash = tokens::hash_token(&new_refresh_token);
 
-    if tokens::store_refresh_token(&db, &user_id, &new_refresh_token, expires_at)
+    if tokens::rotate_refresh_token(&db, &user_id, &token_hash, &new_token_hash, expires_at)
         .await
         .is_err()
     {
         return failure(
             StatusCode::INTERNAL_SERVER_ERROR,
-            "Failed to store refresh token",
-        );
-    }
-
-    if tokens::revoke_refresh_token(&db, &payload.refresh_token)
-        .await
-        .is_err()
-    {
-        return failure(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Failed to revoke old refresh token",
+            "Failed to rotate refresh token",
         );
     }
 
@@ -690,16 +668,7 @@ pub async fn refresh_token(
         }
     };
 
-    audit(
-        &db,
-        AuditEvent {
-            log_type: "refresh_token_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
-    );
+    audit(&db, AuditEvent::for_user("refresh_token_success", user_id));
 
     (
         StatusCode::OK,
@@ -825,7 +794,8 @@ pub async fn update_user_profile(
         return failure(StatusCode::BAD_REQUEST, "Username cannot be empty");
     }
 
-    let user = match auth::update_user_profile(&db, &user_id, &payload).await {
+    let user = match auth::update_user_profile(&db, &user_id, payload.email, payload.username).await
+    {
         Ok(user) => user,
         Err((status, message)) => {
             return audited_failure(
@@ -846,13 +816,7 @@ pub async fn update_user_profile(
 
     audit(
         &db,
-        AuditEvent {
-            log_type: "update_user_profile_success".to_string(),
-            target_type_table: Some("users".to_string()),
-            target_type_table_id: Some(user_id.clone()),
-            user_id: Some(user_id),
-            ..Default::default()
-        },
+        AuditEvent::for_user("update_user_profile_success", user_id),
     );
 
     (

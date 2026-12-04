@@ -9,6 +9,7 @@ use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode}
 use quorum_core::utility::config::Config;
 use serde::{Deserialize, Serialize};
 use std::error::Error;
+use std::sync::{Arc, OnceLock, RwLock};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
@@ -19,6 +20,47 @@ pub struct Claims {
     pub token_type: String,
     #[serde(default)]
     pub jti: String,
+}
+
+struct JwtKeys {
+    secret: Vec<u8>,
+    encoding: EncodingKey,
+    decoding: DecodingKey,
+}
+
+static JWT_KEYS: RwLock<Option<Arc<JwtKeys>>> = RwLock::new(None);
+static VALIDATION: OnceLock<Validation> = OnceLock::new();
+
+/// Runs `f` with the cached key pair for `secret`.
+fn keys_for(secret: &[u8]) -> Arc<JwtKeys> {
+    {
+        let read = JWT_KEYS.read().unwrap();
+        if let Some(keys) = read.as_ref()
+            && keys.secret.as_slice() == secret
+        {
+            return Arc::clone(keys);
+        }
+    }
+
+    let mut write = JWT_KEYS.write().unwrap();
+
+    if let Some(keys) = write.as_ref()
+        && keys.secret.as_slice() == secret
+    {
+        return Arc::clone(keys);
+    }
+
+    let keys = Arc::new(JwtKeys {
+        secret: secret.to_vec(),
+        encoding: EncodingKey::from_secret(secret),
+        decoding: DecodingKey::from_secret(secret),
+    });
+    *write = Some(Arc::clone(&keys));
+    keys
+}
+
+fn validation() -> &'static Validation {
+    VALIDATION.get_or_init(Validation::default)
 }
 
 /// Generates a new access token for a user.
@@ -63,11 +105,8 @@ pub fn generate_access_token(user_id: &str, username: &str) -> Result<String, Bo
         jti: new_jti(),
     };
 
-    let token = encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(config.jwt_secret.as_ref()),
-    )?;
+    let keys = keys_for(config.jwt_secret.as_ref());
+    let token = encode(&Header::default(), &claims, &keys.encoding)?;
 
     Ok(token)
 }
@@ -114,11 +153,8 @@ pub fn generate_refresh_token(user_id: &str, username: &str) -> Result<String, B
         jti: new_jti(),
     };
 
-    let token = encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(config.jwt_secret.as_ref()),
-    )?;
+    let keys = keys_for(config.jwt_secret.as_ref());
+    let token = encode(&Header::default(), &claims, &keys.encoding)?;
 
     Ok(token)
 }
@@ -156,11 +192,9 @@ pub fn generate_refresh_token(user_id: &str, username: &str) -> Result<String, B
 /// ```
 pub fn verify_token(token: &str) -> Result<Claims, Box<dyn Error + Send + Sync>> {
     let config = Config::get();
-    let data = decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(config.jwt_secret.as_ref()),
-        &Validation::default(),
-    )?;
+
+    let keys = keys_for(config.jwt_secret.as_ref());
+    let data = decode::<Claims>(token, &keys.decoding, validation())?;
 
     Ok(data.claims)
 }

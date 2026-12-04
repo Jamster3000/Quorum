@@ -44,7 +44,7 @@ pub fn create_router(db: DB) -> Router {
         .route("/", get(|| async { "Quorum public server is running" }))
         .route("/health", get(health))
         .route("/echo", post(echo))
-        .merge(auth_routes(db.clone()))
+        .merge(auth_routes())
         .layer(cors)
         .layer(security_headers)
         .with_state(db)
@@ -54,7 +54,7 @@ pub fn create_router(db: DB) -> Router {
 ///
 /// The limiter wraps both public and protected routes so brute-force attempts
 /// are throttled before token verification ever runs.
-fn auth_routes(db: DB) -> Router<DB> {
+fn auth_routes() -> Router<DB> {
     let config = Config::get();
 
     let (per_second, burst_size) = if config.enable_testing {
@@ -86,10 +86,7 @@ fn auth_routes(db: DB) -> Router<DB> {
         .route("/auth/me", post(get_user_data))
         .route("/auth/delete", post(delete_account))
         .route("/auth/updateuserprofile", post(update_user_profile))
-        .route_layer(axum_middleware::from_fn_with_state(
-            db.clone(),
-            require_access_token,
-        ));
+        .route_layer(axum_middleware::from_fn(require_access_token));
 
     // Public routes must not require an access token: signup/login mint the
     // first pair, refresh self-authenticates with the refresh token, and
