@@ -1,8 +1,8 @@
-use crate::tests::TestResult;
 use crate::tests::common::{
     cleanup_user, create_test_user, get_test_username, make_auth_request, make_auth_request_raw,
     make_authed_request,
 };
+use crate::tests::init::TestResult;
 use quorum_core::startup;
 use serde_json::json;
 
