@@ -5,7 +5,6 @@ use futures::future::BoxFuture;
 use quorum_core::startup;
 use std::time::Duration;
 
-//TODO: need to move stuff from here to a new file
 type FunctionalTestFn = fn() -> BoxFuture<'static, Result<TestResult, String>>;
 type RobustnessTestFn = fn() -> BoxFuture<'static, Result<RobustnessTestResult, String>>;
 
