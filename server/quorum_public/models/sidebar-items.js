@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["user"]};
+window.SIDEBAR_ITEMS = {"mod":["auth","backup_code","user"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["failure"],"struct":["AuthTokenResponse","DeleteAccountRequest","GetUserDataRequest","LoginRequest","LogoutRequest","RefreshTokenRequest","SignupRequest","SignupResponse","TokenResponse","UserDataResponse"],"trait":["FailureResponse"]};

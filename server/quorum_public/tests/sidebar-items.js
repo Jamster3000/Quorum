@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["run_all_tests","run_functional_tests","run_robust_tests","run_robustness_suite","run_test_suite"],"mod":["common","functional","robust"],"struct":["RobustnessTestResult","TestResult"],"type":["FunctionalTestFn","RobustnessTestFn"]};
+window.SIDEBAR_ITEMS = {"mod":["common","functional","init","robust"]};

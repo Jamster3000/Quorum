@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["record_id_to_string"]};

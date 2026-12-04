@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["auth_common","jwt"]};
+window.SIDEBAR_ITEMS = {"mod":["auth_common","jwt","records"]};
