@@ -6,7 +6,7 @@
 //! * Server-generated secrets (backup codes) use plain SHA-256 — they carry ~140 bits of
 //!   entropy, so brute force is infeasible regardless of hash speed.
 
-use crate::models::user::EmailBackupCode;
+use crate::models::backup_code::EmailBackupCode;
 use argon2::{
     Algorithm, Argon2, Params, Version,
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},

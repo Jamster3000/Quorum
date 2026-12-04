@@ -4,14 +4,14 @@
 use super::middleware::AuthUser;
 use crate::db::queries::auth;
 use crate::db::queries::tokens;
-use crate::models::user::User;
-use crate::models::user::record_id_to_string;
-use crate::models::user::{
+use crate::models::auth::{
     AuthTokenResponse, DeleteAccountRequest, GetUserDataRequest, LoginRequest, SignupRequest,
-    TokenResponse, UpdateUserProfileRequest, UserDataResponse,
+    TokenResponse, UserDataResponse,
 };
+use crate::models::user::{UpdateUserProfileRequest, User};
 use crate::utility::auth_common::generate_backup_codes;
 use crate::utility::jwt;
+use crate::utility::records::record_id_to_string;
 use axum::{Json, extract::State, http::StatusCode};
 use quorum_core::db::init::DB;
 use quorum_core::db::queries::audit_logs::log_audit_event;
