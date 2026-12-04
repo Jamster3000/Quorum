@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["delete_user_by_id","get_user_full","list_users","make_admin","signup_user","update_user_profile","verify_user_credentials"],"struct":["UserSummary"]};
+window.SIDEBAR_ITEMS = {"fn":["delete_user_by_id","get_user_full","is_user_active","list_users","make_admin","signup_user","update_user_profile","verify_user_credentials"],"struct":["UserSummary"]};
