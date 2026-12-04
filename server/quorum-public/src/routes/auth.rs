@@ -5,8 +5,9 @@ use super::middleware::AuthUser;
 use crate::db::queries::auth;
 use crate::db::queries::tokens;
 use crate::models::auth::{
-    AuthTokenResponse, DeleteAccountRequest, GetUserDataRequest, LoginRequest, SignupRequest,
-    TokenResponse, UserDataResponse,
+    AuthTokenResponse, DeleteAccountRequest, FailureResponse, GetUserDataRequest, LoginRequest,
+    LogoutRequest, RefreshTokenRequest, SignupRequest, SignupResponse, TokenResponse,
+    UserDataResponse, failure,
 };
 use crate::models::user::{UpdateUserProfileRequest, User};
 use crate::utility::auth_common::generate_backup_codes;
@@ -17,80 +18,8 @@ use quorum_core::db::init::DB;
 use quorum_core::db::queries::audit_logs::log_audit_event;
 use quorum_core::models::audit_logs::AuditEvent;
 use quorum_core::utility::config::Config;
-use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 use tokio::sync::mpsc;
-
-//TODO: split this file into some untils or other files. It's quite large and not all of it needs to be within one file I don't think
-#[derive(Debug, Deserialize)]
-pub struct RefreshTokenRequest {
-    pub refresh_token: String,
-}
-
-/// Body for `/auth/logout`.
-///
-/// Logout revokes the presented refresh token, so it self-authenticates and
-/// stays usable even when the access token is already expired.
-#[derive(Debug, Deserialize)]
-pub struct LogoutRequest {
-    pub refresh_token: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SignupResponse {
-    #[serde(flatten)]
-    pub auth: AuthTokenResponse,
-
-    pub backup_codes: Option<Vec<String>>,
-}
-
-/// Implemented by every JSON response body that can carry a failure message.
-///
-/// Lets the shared failure helpers (`failure` / `audited_failure`) build the
-/// right envelope for each endpoint without the endpoints hand-rolling it.
-trait FailureResponse {
-    fn failure(message: String) -> Self;
-}
-
-impl FailureResponse for AuthTokenResponse {
-    fn failure(message: String) -> Self {
-        Self {
-            success: false,
-            user: None,
-            tokens: None,
-            message,
-        }
-    }
-}
-
-impl FailureResponse for SignupResponse {
-    fn failure(message: String) -> Self {
-        Self {
-            auth: AuthTokenResponse::failure(message),
-            backup_codes: None,
-        }
-    }
-}
-
-impl FailureResponse for UserDataResponse {
-    fn failure(message: String) -> Self {
-        Self {
-            success: false,
-            data: None,
-            message,
-        }
-    }
-}
-
-/// Builds the standard failure response for the calling endpoint.
-///
-/// The concrete response type is inferred from the handler's return type.
-fn failure<T: FailureResponse>(
-    status: StatusCode,
-    message: impl Into<String>,
-) -> (StatusCode, Json<T>) {
-    (status, Json(T::failure(message.into())))
-}
 
 /// Writes an audit event in the background so the response isn't held up by the write.
 /// Failures are ignored, matching the previous `let _ = log_audit_event(...)` behaviour.
