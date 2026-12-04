@@ -1,7 +1,7 @@
 //! Main file for server related commands
 
 use crate::cli::registry::CmdCtx;
-use crate::models::admin::SESSION_TIMEOUT_MINS;
+use crate::utility::config::Config;
 use crate::utility::secrets::prompt_passphrase;
 use crate::utility::std::typewriter_println;
 use colored::Colorize;
@@ -278,6 +278,9 @@ pub async fn login(ctx: CmdCtx) {
         }
     };
 
+    let config = Config::get();
+    let session_timeout_mins = config.session_timeout_mins;
+
     match crate::utility::secrets::load_encrypted_config(&passphrase) {
         Ok(_) => {
             let mut sess = ctx.session.lock().unwrap();
@@ -287,7 +290,7 @@ pub async fn login(ctx: CmdCtx) {
                 "{}",
                 format!(
                     "  Session will expire after {} minutes of inactivity.",
-                    SESSION_TIMEOUT_MINS
+                    session_timeout_mins
                 )
                 .dimmed()
             );
@@ -383,9 +386,9 @@ pub async fn confirm_and_delete(shutdown_tx: &tokio::sync::watch::Sender<bool>) 
 /// # Arguments
 /// * `passphrase` - The server passphrase, used to verify the caller's authority before performing the reset.
 async fn perform_reset(passphrase: &str) -> Result<(), Box<dyn std::error::Error>> {
-    crate::utility::config::Config::load_with_passphrase(passphrase)?;
+    Config::load_with_passphrase(passphrase)?;
 
-    let config = crate::utility::config::Config::get();
+    let config = Config::get();
     let path = std::path::Path::new(&config.surreal_data_path).to_path_buf();
 
     tokio::task::spawn_blocking(move || {

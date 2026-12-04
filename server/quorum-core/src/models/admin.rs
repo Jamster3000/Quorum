@@ -1,6 +1,5 @@
+use crate::utility::config::Config;
 use std::time::{Duration, Instant};
-
-pub const SESSION_TIMEOUT_MINS: u64 = 20; //TODO: Should this be here really or be in config or somewhere more easily editable
 
 pub struct AdminSession {
     pub logged_in: bool,
@@ -27,8 +26,10 @@ impl AdminSession {
     }
 
     pub fn is_valid(&self) -> bool {
+        let config = Config::get();
+        let session_timeout_mins = config.session_timeout_mins;
         self.logged_in
-            && self.last_active.elapsed() < Duration::from_secs(SESSION_TIMEOUT_MINS * 60)
+            && self.last_active.elapsed() < Duration::from_secs(session_timeout_mins * 60)
     }
 
     pub fn update_is_admin(&mut self, is_admin: bool) {
