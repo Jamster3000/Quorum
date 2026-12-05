@@ -52,7 +52,7 @@ jobs:
 
       - name: Check formatting
         working-directory: server
-        run: cargo fmt --all
+        run: cargo fmt --all -- --check
 
       - name: Clippy
         working-directory: server
@@ -90,7 +90,7 @@ jobs:
 
       - name: Check formatting
         working-directory: client/src-tauri
-        run: cargo fmt --all
+        run: cargo fmt --all -- --check
 
       - name: Clippy
         working-directory: client/src-tauri
@@ -110,6 +110,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
 
       - name: Install dependencies
         working-directory: client
@@ -120,6 +122,12 @@ jobs:
         run: |
           npx svelte-kit sync
           npm run check
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('client/package-lock.json') }}
 
       - name: Install Playwright browsers
         working-directory: client
@@ -177,8 +185,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # version 7.1.0
         with:
           node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
 
       - uses: mozilla/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # version 0.0.11
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server -> target
+          key: server-release
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client/src-tauri -> target
+          key: client-rust-release
 
       - name: Install Tauri system dependencies
         run: |
@@ -278,9 +298,6 @@ jobs:
               }
 
               .titlebar-title {
-                display: flex;
-                align-items: center;
-                gap: 6px;
                 font-size: 18px;
                 font-weight: 700;
               }
