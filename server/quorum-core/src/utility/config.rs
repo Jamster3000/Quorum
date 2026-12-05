@@ -130,7 +130,7 @@ impl Config {
     /// * `config_key` - The name of the field to update (e.g., "server_port", "jwt_secret")
     /// * `config_value` - The new value as a string (will be parsed to the field's type)
     ///
-    /// # Error
+    /// # Errors
     /// Returns an error if:
     /// - The key is unknown
     /// - The value cannot be parsed to the field's type

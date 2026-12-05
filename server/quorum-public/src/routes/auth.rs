@@ -151,7 +151,7 @@ fn extract_user_id(user: &User) -> Result<String, String> {
 /// # Returns
 /// * `(StatusCode, Json<SignupResponse>)` - The HTTP status code and JSON response containing the authentication token, backup codes if applicable, or an error message
 ///
-/// # Error
+/// # Errors
 /// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error processing the password, creating the user, generating tokens, or storing the refresh token
 /// * `StatusCode::CONFLICT` - If the username already exists
 /// * `StatusCode::BAD_REQUEST` - If the password length is invalid or the email already exists
@@ -249,7 +249,7 @@ pub async fn signup(
 /// # Returns
 /// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response containing the authentication token or error message
 ///
-/// # Error
+/// # Errors
 /// * `StatusCode::UNAUTHORIZED` - If the username/email or password is incorrect
 /// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error verifying credentials, generating tokens, or storing the refresh token
 ///
@@ -626,7 +626,7 @@ pub async fn refresh_token(
 /// # Returns
 /// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response indicating success or failure of the logout operation
 ///
-/// # Error
+/// # Errors
 /// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error revoking the refresh token
 ///
 /// # Example
