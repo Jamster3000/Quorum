@@ -64,7 +64,7 @@ pub async fn check_refresh_token(
 /// * `Ok(())` if the token was successfully stored.
 /// * `Err` if there was an error during the database operation.
 ///
-/// # Exmaple
+/// # Example
 /// ```rust
 /// use crate::db::DB;
 /// use crate::db::queries::tokens::store_refresh_token;
