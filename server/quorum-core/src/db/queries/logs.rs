@@ -37,7 +37,7 @@ pub struct AuditLogEntry {
 /// * `Ok(Vec<ServerLogEntry>)` - A vector of server log entries if the query is successful.
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails.
 ///
-/// # Examples
+/// # Example
 /// ```rust
 /// let logs = get_server_logs(&db, Some(7)).await.unwrap(); // Get logs from the last 7 days
 /// let recent_logs = get_server_logs(&db, None).await.unwrap(); // Get the last 100 logs
@@ -90,7 +90,7 @@ pub async fn get_server_logs(
 /// * `Ok(Vec<AuditLogEntry>)` - A vector of audit log entries if the query is successful.
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails.
 ///
-/// # Examples
+/// # Example
 /// ```rust
 /// let logs = get_audit_logs(&db, Some(7)).await.unwrap(); // Get logs from the last 7 days
 /// let recent_logs = get_audit_logs(&db, None).await.unwrap(); // Get the last 100 logs

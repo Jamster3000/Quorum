@@ -34,7 +34,7 @@ use surrealdb_types::{RecordId, RecordIdKey};
 /// * `Ok(())` - If the audit event was successfully logged.
 /// * `Err(Box<dyn Error>)` - If the logging operation failed.
 ///
-/// # Examples
+/// # Example
 /// ```rust
 /// // Full example with all fields
 /// use models::server::AuditEvent;

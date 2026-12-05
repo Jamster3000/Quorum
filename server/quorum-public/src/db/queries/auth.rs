@@ -289,7 +289,7 @@ pub async fn update_user_profile(
 /// * `Ok(())` - If the user was successfully promoted to admin
 /// * `Err(Box<dyn Error>)` - An error if the operation failed, such as if an admin already exists or if there was a database error
 ///
-/// # Examples
+/// # Example
 /// ```rust
 /// use crate::db::DB;
 /// use crate::db::queries::auth;

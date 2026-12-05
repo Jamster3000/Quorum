@@ -91,7 +91,7 @@ async fn estimate_table_size(
 /// * `Ok(DbStats)` - A struct containing statistics about the database if the query is successful.
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails.
 ///
-/// # Examples
+/// # Example
 /// ```rust,ignore
 /// let stats = get_stats(&db).await.unwrap();
 /// println!("Total tables: {}", stats.tables.len());
@@ -145,7 +145,7 @@ pub async fn get_stats(db: &DB) -> Result<DbStats, Box<dyn Error + Send + Sync>>
 /// * `Ok(TableRecords)` - A struct containing the records, total count, current page, total pages, and estimated size in bytes if the query is successful.
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails or if the table does not exist.
 ///
-/// # Examples
+/// # Example
 /// ```rust,ignore
 /// let table_records = get_table(&db, "users", 1).await.unwrap();
 /// println!("Total records: {}", table_records.total);
