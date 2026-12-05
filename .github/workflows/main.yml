@@ -62,6 +62,10 @@ jobs:
         working-directory: server
         run: cargo check --all-targets
 
+      - name: Test
+        working-directory: server
+        run: cargo test
+
   client-rust:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.client == 'true'
