@@ -1,3 +1,9 @@
+//! Terminal CLI loop: parse commands, resolve them against the registry, dispatch.
+//!
+//! Runs on a blocking task alongside the server, merging `CORE_COMMANDS`
+//! with each binary's `extra_commands`, and enforcing admin authentication
+//! for privileged commands through `AdminSession`.
+
 use crate::cli::commands_list::CORE_COMMANDS;
 use crate::cli::registry::{CommandDef, dispatch};
 use crate::db::init::DB;
@@ -127,8 +133,14 @@ pub async fn spawn_cli(
 /// * `bool` - Returns true if the session is valid and has admin privileges, false otherwise.
 ///
 /// # Example
-/// ```rust
-/// if !require_admin(session) {
+/// ```no_run
+/// use quorum_core::cli::run::require_admin;
+/// use quorum_core::models::admin::AdminSession;
+/// use std::sync::{Arc, Mutex};
+///
+/// let session = Arc::new(Mutex::new(AdminSession::new()));
+///
+/// if !require_admin(&session) {
 ///     return;
 /// }
 /// ```

@@ -10,6 +10,10 @@ use cli::commands_list::PRIVATE_COMMANDS;
 use quorum_core::server::{ServerOptions, run_server};
 use routes::route::create_router;
 
+/// Private server binary entry point.
+///
+/// wires the private server's schema, router, and CLI commands into the
+/// shared `run_server` lifecycle and blocks until the server shuts down.
 #[tokio::main]
 async fn main() {
     run_server(ServerOptions {

@@ -11,6 +11,10 @@
 use crate::db::init::DB;
 use std::error::Error;
 
+/// A single row from the server logs table.
+///
+/// `server logs` record server-only events such as startup, shutdown, and
+/// internal errors; they are not user triggered.
 pub struct ServerLogEntry {
     pub timestamp: String,
     pub event_type: String,
@@ -19,6 +23,10 @@ pub struct ServerLogEntry {
     pub error_code: Option<f64>,
 }
 
+/// A single row from the audit logs table.
+///
+/// `audit logs` record user-triggered events such as API calls, logins,
+/// and signups.
 pub struct AuditLogEntry {
     pub created_at: String,
     pub log_type: String,
@@ -38,9 +46,14 @@ pub struct AuditLogEntry {
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails.
 ///
 /// # Example
-/// ```rust
-/// let logs = get_server_logs(&db, Some(7)).await.unwrap(); // Get logs from the last 7 days
-/// let recent_logs = get_server_logs(&db, None).await.unwrap(); // Get the last 100 logs
+/// ```no_run
+/// use quorum_core::db::queries::logs::get_server_logs;
+///
+/// # async fn example(db: &quorum_core::db::init::DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let logs = get_server_logs(db, Some(7)).await?; // Get logs from the last 7 days
+/// let recent_logs = get_server_logs(db, None).await?; // Get the last 100 logs
+/// # Ok(())
+/// # }
 /// ```
 pub async fn get_server_logs(
     db: &DB,
@@ -91,9 +104,14 @@ pub async fn get_server_logs(
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails.
 ///
 /// # Example
-/// ```rust
-/// let logs = get_audit_logs(&db, Some(7)).await.unwrap(); // Get logs from the last 7 days
-/// let recent_logs = get_audit_logs(&db, None).await.unwrap(); // Get the last 100 logs
+/// ```no_run
+/// use quorum_core::db::queries::logs::get_audit_logs;
+///
+/// # async fn example(db: &quorum_core::db::init::DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let logs = get_audit_logs(db, Some(7)).await?; // Get logs from the last 7 days
+/// let recent_logs = get_audit_logs(db, None).await?; // Get the last 100 logs
+/// # Ok(())
+/// # }
 /// ```
 pub async fn get_audit_logs(
     db: &DB,

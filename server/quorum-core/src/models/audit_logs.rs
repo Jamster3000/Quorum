@@ -1,3 +1,9 @@
+//! Audit event model: what happened, to what, and by whom.
+//!
+//! `AuditEvent` values are built by handlers and persisted through the
+//! `audit_logs` query helpers so administrative actions leave a trail.
+
+/// A single administrative action recorded in the audit log.
 #[derive(Default)]
 pub struct AuditEvent {
     pub log_type: String,
@@ -10,6 +16,23 @@ pub struct AuditEvent {
 }
 
 impl AuditEvent {
+    /// Build an audit event that targets a user.
+    ///
+    /// # Arguments
+    /// * `log_type` - Category of the event, e.g. `"auth"`.
+    /// * `user_id` - Database ID of the user the event is about.
+    ///
+    /// # Returns
+    /// An `AuditEvent` with `target_type_table` set to `"users"` and the
+    /// remaining fields left at their defaults.
+    ///
+    /// # Example
+    /// ```
+    /// use quorum_core::models::audit_logs::AuditEvent;
+    ///
+    /// let event = AuditEvent::for_user("auth", "user:alice");
+    /// assert_eq!(event.target_type_table.as_deref(), Some("users"));
+    /// ```
     pub fn for_user(log_type: impl Into<String>, user_id: String) -> Self {
         Self {
             log_type: log_type.into(),

@@ -13,7 +13,9 @@ use std::time::{Duration, Instant};
 /// The ASCII art is generated from https://patorjk.com/software/taag/#p=display
 ///
 /// # Example
-/// ```rust
+/// ```
+/// use quorum_core::startup::print_banner;
+///
 /// print_banner();
 /// ```
 pub fn print_banner() {
@@ -45,7 +47,9 @@ pub fn print_banner() {
 /// Displays the text in bold yellow text waiting 300ms before continuing.
 ///
 /// # Example
-/// ```rust
+/// ```
+/// use quorum_core::startup::print_initializing;
+///
 /// print_initializing();
 /// ```
 pub fn print_initializing() {
@@ -67,9 +71,11 @@ pub fn print_initializing() {
 /// * `duration_ms` - The time taken to complete the step, in milliseconds.
 ///
 /// # Example
-/// ```rust
+/// ```
+/// use quorum_core::startup::{create_timer, elapsed, print_step};
+///
 /// let timer = create_timer();
-/// print_step("Initializing database", true, elapsed_ms(timer));
+/// print_step("Initializing database", true, elapsed(timer));
 /// ```
 pub fn print_step(step: &str, success: bool, duration: Duration) {
     let status = if success { "✓".green() } else { "✗".red() };
@@ -91,9 +97,11 @@ pub fn print_step(step: &str, success: bool, duration: Duration) {
 /// * `duration_ms` - The time taken to complete the step, in milliseconds.
 ///
 /// # Example
-/// ```rust
+/// ```
+/// use quorum_core::startup::{create_timer, elapsed, print_final_step};
+///
 /// let timer = create_timer();
-/// print_final_step("Starting server", true, elapsed_ms(timer));
+/// print_final_step("Starting server", true, elapsed(timer));
 /// ```
 pub fn print_final_step(step: &str, success: bool, duration: Duration) {
     let status = if success { "✓".green() } else { "✗".red() };
@@ -114,7 +122,9 @@ pub fn print_final_step(step: &str, success: bool, duration: Duration) {
 /// * `server_url` - The full URL the server is reachable on, from config.
 ///
 /// # Example
-/// ```rust
+/// ```
+/// use quorum_core::startup::print_ready;
+///
 /// print_ready("http://127.0.0.1:3000");
 /// ```
 pub fn print_ready(server_url: &str) {
@@ -134,10 +144,12 @@ pub fn print_ready(server_url: &str) {
 /// An `Instant` representing the current time, which can be used to measure elapsed time for initialisation steps.
 ///
 /// # Example
-/// ```rust
+/// ```
+/// use quorum_core::startup::{create_timer, elapsed};
+///
 /// let timer = create_timer();
-/// let elapsed = elapsed_ms(timer);
-/// println!("Step completed in {} ms", elapsed);
+/// let elapsed_time = elapsed(timer);
+/// println!("Step completed in {:?}", elapsed_time);
 /// ```
 pub fn create_timer() -> Instant {
     Instant::now()
@@ -152,10 +164,12 @@ pub fn create_timer() -> Instant {
 /// The elapsed time as a `Duration`.
 ///
 /// # Example
-/// ```rust
+/// ```
+/// use quorum_core::startup::{create_timer, elapsed};
+///
 /// let timer = create_timer();
-/// let elapsed = elapsed(timer);
-/// println!("Operation completed in {:?}", elapsed);
+/// let duration = elapsed(timer);
+/// println!("Operation completed in {:?}", duration);
 /// ```
 pub fn elapsed(timer: Instant) -> Duration {
     timer.elapsed()

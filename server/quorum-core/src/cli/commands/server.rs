@@ -18,10 +18,10 @@ use zeroize::Zeroizing;
 /// * `ctx` - The command context; `ctx.raw` may contain the number of days to filter logs by.
 ///
 /// # Example
-/// ```rust,ignore
-/// logs(&db, "").await; // Shows the latest 100 logs
-/// logs(&db, "7").await; // Shows logs from the last 7 days
-/// logs(&db, "invalid").await; // Shows usage message
+/// ```text
+/// > server:logs     // shows the latest 100 logs
+/// > server:logs 7   // shows logs from the last 7 days
+/// > server:logs x   // shows the usage message
 /// ```
 pub async fn logs(ctx: CmdCtx) {
     let days: Option<u32> = ctx.raw.trim().parse().ok();
@@ -81,10 +81,10 @@ pub async fn logs(ctx: CmdCtx) {
 /// * `ctx` - The command context; `ctx.raw` may contain the number of days to filter audit logs by.
 ///
 /// # Example
-/// ```rust,ignore
-/// audit(&db, "").await; // Shows the latest 100 audit logs
-/// audit(&db, "7").await; // Shows audit logs from the last 7 days
-/// audit(&db, "invalid").await; // Shows usage message
+/// ```text
+/// > server:audit    // shows the latest 100 audit logs
+/// > server:audit 7  // shows audit logs from the last 7 days
+/// > server:audit x  // shows the usage message
 /// ```
 pub async fn audit(ctx: CmdCtx) {
     let days: Option<u32> = ctx.raw.trim().parse().ok();
@@ -142,8 +142,8 @@ pub async fn audit(ctx: CmdCtx) {
 /// * `ctx` - The command context, used for the server start time.
 ///
 /// # Example
-/// ```rust,ignore
-/// status(server_start).await; // Displays the server status
+/// ```text
+/// > server:status
 /// ```
 pub async fn status(ctx: CmdCtx) {
     let elapsed = ctx.server_start.elapsed();
@@ -198,8 +198,8 @@ pub async fn status(ctx: CmdCtx) {
 /// * `ctx` - The command context, used to access the admin session.
 ///
 /// # Example
-/// ```rust,ignore
-/// logout(&session); // Logs out the currently logged-in user
+/// ```text
+/// > server:logout
 /// ```
 pub async fn logout(ctx: CmdCtx) {
     let mut sess = ctx.session.lock().unwrap();
@@ -220,8 +220,8 @@ pub async fn logout(ctx: CmdCtx) {
 /// * `ctx` - The command context, providing the database, start time and shutdown channel.
 ///
 /// # Example
-/// ```rust,ignore
-/// shutdown(&db, server_start, &shutdown_tx).await; // Logs shutdown and signals server to shut down
+/// ```text
+/// > server:shutdown
 /// ```
 pub async fn shutdown(ctx: CmdCtx) {
     println!("{}", "\nShutting down...".yellow().bold());
@@ -238,8 +238,8 @@ pub async fn shutdown(ctx: CmdCtx) {
 /// This reloads the server configuration from the configuration file and applies any changes.
 ///
 /// # Example
-/// ```rust,ignore
-/// reload(); // Reloads the server configuration
+/// ```text
+/// > config:reload
 /// ```
 pub async fn reload(_ctx: CmdCtx) {
     match crate::utility::config::Config::reload() {
@@ -258,8 +258,8 @@ pub async fn reload(_ctx: CmdCtx) {
 /// * `ctx` - The command context, providing the admin session.
 ///
 /// # Example
-/// ```rust,ignore
-/// login(&session);
+/// ```text
+/// > server:login
 /// ```
 pub async fn login(ctx: CmdCtx) {
     {
@@ -317,8 +317,13 @@ pub async fn login(ctx: CmdCtx) {
 /// * `shutdown_tx` - A watch channel sender used to signal server shutdown after a successful reset.
 ///
 /// # Example
-/// ```rust
+/// ```no_run
+/// use quorum_core::cli::commands::server::confirm_and_delete;
+///
+/// # async fn example() {
+/// let (shutdown_tx, _rx) = tokio::sync::watch::channel(false);
 /// confirm_and_delete(&shutdown_tx).await;
+/// # }
 /// ```
 pub async fn confirm_and_delete(shutdown_tx: &tokio::sync::watch::Sender<bool>) {
     println!();
@@ -412,8 +417,8 @@ async fn perform_reset(passphrase: &str) -> Result<(), Box<dyn std::error::Error
 /// * `_ctx` - The command context (unused).
 ///
 /// # Example
-/// ```rust,ignore
-/// version(_ctx).await;
+/// ```text
+/// > server:version
 /// ```
 pub async fn version(_ctx: CmdCtx) {
     println!(

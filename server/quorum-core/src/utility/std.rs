@@ -15,10 +15,10 @@ use std::{
 /// * `reprint_banner` - If true, reprints the banner after clearing the screen.
 ///
 /// # Example
-/// ```
-/// let clear_screen = true;
-/// let reprint_banner = true;
-/// press_enter_to_continue(clear_screen, reprint_banner);
+/// ```no_run
+/// use quorum_core::utility::std::press_enter_to_continue;
+///
+/// press_enter_to_continue(true, true);
 /// ```
 pub fn press_enter_to_continue(clear_screen: bool, reprint_banner: bool) {
     use std::io::{self, Write};
@@ -45,8 +45,11 @@ pub fn press_enter_to_continue(clear_screen: bool, reprint_banner: bool) {
 /// * `io::Result<()>` - Returns an `io::Result` indicating success or failure of the printing operation.
 ///
 /// # Example
-/// ```
-/// typewriter_println(&format!("{}","Hello, World!"))
+/// ```no_run
+/// use quorum_core::utility::std::typewriter_println;
+///
+/// typewriter_println("Hello, World!")?;
+/// # Ok::<(), std::io::Error>(())
 /// ```
 pub fn typewriter_println(text: &str) -> io::Result<()> {
     let mut stdout = io::stdout();

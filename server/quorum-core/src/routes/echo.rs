@@ -1,14 +1,18 @@
 //! A simple echo route that returns the message sent in the request.
-//! THis is useful for testing that the server responds to a given request and that the request is properly formatted.
+//!
+//! Useful for testing that the server responds to a given request and that
+//! the request is properly formatted.
 
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
+/// Request body of the echo endpoint.
 #[derive(Deserialize)]
 pub struct EchoRequest {
     pub message: String,
 }
 
+/// Response body of the echo endpoint.
 #[derive(Serialize)]
 pub struct EchoResponse {
     pub echoed: String,
@@ -25,6 +29,7 @@ pub struct EchoResponse {
 /// # Example
 /// ```
 /// use axum::Json;
+/// use quorum_core::routes::echo::echo;
 /// use serde_json::json;
 ///
 /// let payload = Json(json!({ "message": "Hello, world!" }));

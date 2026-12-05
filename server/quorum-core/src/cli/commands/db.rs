@@ -29,8 +29,8 @@ fn format_size(bytes: usize) -> String {
 /// * `ctx` - The command context, providing the database connection.
 ///
 /// # Example
-/// ```rust,ignore
-/// db::stats(&db).await;
+/// ```text
+/// > db:stats
 /// ```
 pub async fn stats(ctx: CmdCtx) {
     println!("{}", "  Fetching database stats...".dimmed());
@@ -93,8 +93,9 @@ pub async fn stats(ctx: CmdCtx) {
 /// * `ctx` - The command context; `ctx.raw` contains the table name and optional page.
 ///
 /// # Example
-/// ```rust,ignore
-/// db::table(&db, "users").await;
+/// ```text
+/// > db:table users    // first page of the users table
+/// > db:table users 2  // second page
 /// ```
 pub async fn table(ctx: CmdCtx) {
     let parts: Vec<&str> = ctx.raw.splitn(2, ", ").collect();
