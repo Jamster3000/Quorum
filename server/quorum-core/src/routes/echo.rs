@@ -29,12 +29,16 @@ pub struct EchoResponse {
 /// # Example
 /// ```
 /// use axum::Json;
-/// use quorum_core::routes::echo::echo;
-/// use serde_json::json;
+/// use quorum_core::routes::echo::{echo, EchoRequest};
 ///
-/// let payload = Json(json!({ "message": "Hello, world!" }));
+/// # #[tokio::main]
+/// # async fn main() {
+/// let payload = Json(EchoRequest {
+///     message: "Hello, world!".to_string(),
+/// });
 /// let response = echo(payload).await;
 /// assert_eq!(response.echoed, "Hello, world!");
+/// # }
 /// ```
 pub async fn echo(Json(payload): Json<EchoRequest>) -> Json<EchoResponse> {
     Json(EchoResponse {

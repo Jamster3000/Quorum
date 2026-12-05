@@ -24,8 +24,11 @@ pub struct HealthResponse {
 /// ```
 /// use quorum_core::routes::health::health;
 ///
+/// # #[tokio::main]
+/// # async fn main() {
 /// let response = health().await;
 /// assert_eq!(response.status, "ok");
+/// # }
 /// ```
 pub async fn health() -> Json<HealthResponse> {
     //roll random number, return the number IF it's 20

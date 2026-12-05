@@ -30,7 +30,7 @@ impl AuditEvent {
     /// ```
     /// use quorum_core::models::audit_logs::AuditEvent;
     ///
-    /// let event = AuditEvent::for_user("auth", "user:alice");
+    /// let event = AuditEvent::for_user("auth", "user:alice".to_string());
     /// assert_eq!(event.target_type_table.as_deref(), Some("users"));
     /// ```
     pub fn for_user(log_type: impl Into<String>, user_id: String) -> Self {
