@@ -117,7 +117,7 @@ macro_rules! define_config_schema {
             /// # Arguments
             /// * `key` - The schema name of the field, e.g. `server_port`
             ///
-            /// # Return
+            /// # Returns
             /// Returns the field value as a string, or `None` if the key is
             /// not part of the schema.
             pub fn field_str(&self, key: &str) -> Option<String> {

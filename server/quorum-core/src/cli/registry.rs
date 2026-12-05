@@ -82,7 +82,7 @@ macro_rules! cmd {
 /// * `commands` - The active command table.
 /// * `name` - The full command name to look up, e.g. `server:shutdown`.
 ///
-/// # Return
+/// # Returns
 /// Returns the matching `CommandDef`, or `None` if no command matches.
 pub fn find<'c>(commands: &[&'c CommandDef], name: &str) -> Option<&'c CommandDef> {
     commands.iter().copied().find(|c| c.name == name)

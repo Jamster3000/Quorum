@@ -9,7 +9,7 @@ use colored::Colorize;
 /// # Arguments
 /// * `bytes` - The number of bytes to format.
 ///
-/// # Return
+/// # Returns
 /// * `String` - A human-readable string representing the size.
 fn format_size(bytes: usize) -> String {
     if bytes >= 1_048_576 {
