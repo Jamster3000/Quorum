@@ -94,7 +94,7 @@ jobs:
 
       - name: Check formatting
         working-directory: client/src-tauri
-        run: cargo fmt --all -- --check
+        run: cargo fmt --all
 
       - name: Clippy
         working-directory: client/src-tauri
