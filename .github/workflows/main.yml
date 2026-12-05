@@ -58,10 +58,6 @@ jobs:
         working-directory: server
         run: cargo clippy --all-targets --all-features -- -W warnings
 
-      - name: Check
-        working-directory: server
-        run: cargo check --all-targets
-
       - name: Test
         working-directory: server
         run: cargo test
@@ -100,9 +96,9 @@ jobs:
         working-directory: client/src-tauri
         run: cargo clippy --all-targets --all-features -- -W warnings
 
-      - name: Check
+      - name: Test
         working-directory: client/src-tauri
-        run: cargo check --all-targets
+        run: cargo test
 
   client-ts:
     needs: changes
