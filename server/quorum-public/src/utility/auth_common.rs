@@ -39,8 +39,11 @@ const PARALLELISM: u32 = 2;
 /// A `Vec<String>` containing the generated backup codes.
 ///
 /// # Example
-/// ```rust,ignore
-/// let backup_codes = generate_backup_codes(8);
+/// ```rust
+/// use quorum_public::utility::auth_common;
+///
+/// let code = auth_common::generate_backup_code(24);
+/// assert_eq!(code.len(), 24);
 /// ```
 pub fn generate_backup_code(length: usize) -> String {
     const CHARSET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
@@ -66,8 +69,12 @@ pub fn generate_backup_code(length: usize) -> String {
 /// A `Vec<EmailBackupCode>` containing the generated backup codes and their hashes
 ///
 /// # Example
-/// ```rust,ignore
-/// let backup_codes = generate_backup_codes();
+/// ```rust
+/// use quorum_public::utility::auth_common;
+///
+/// let backup_codes = auth_common::generate_backup_codes();
+/// assert_eq!(backup_codes.len(), 10);
+/// assert!(backup_codes[0].plain.is_some());
 /// ```
 pub fn generate_backup_codes() -> Vec<EmailBackupCode> {
     let mut backup_code_array = Vec::with_capacity(10);
@@ -92,6 +99,13 @@ fn hash_backup_code(code: &str) -> String {
     hex::encode(hasher.finalize())
 }
 
+/// Builds the `Argon2id` instance used for human password hashing.
+///
+/// Uses the module's cost parameters (64 MiB memory, 3 iterations, 2 lanes)
+/// and produces 32-byte output hashes.
+///
+/// # Returns
+/// A configured `Argon2<'static>` instance.
 pub fn get_argon2() -> Argon2<'static> {
     let params = Params::new(MEMORY_COST_KIB, TIME_COST, PARALLELISM, Some(32))
         .expect("valid Argon2 params");
@@ -151,6 +165,21 @@ pub fn verify_backup_code(code: &str, stored_hash: &str) -> bool {
         == 0
 }
 
+/// Checks whether an email address is syntactically valid.
+///
+/// # Arguments
+/// * `email` - The email address to validate.
+///
+/// # Returns
+/// `true` if the email address is valid, `false` otherwise.
+///
+/// # Example
+/// ```rust
+/// use quorum_public::utility::auth_common;
+///
+/// assert!(auth_common::check_email_address("user@example.com"));
+/// assert!(!auth_common::check_email_address("not-an-email"));
+/// ```
 pub fn check_email_address(email: &str) -> bool {
     EmailAddress::is_valid(email)
 }

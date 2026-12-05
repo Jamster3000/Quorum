@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 use std::error::Error;
 
 #[derive(Debug, PartialEq, Eq)]
+/// Outcome of presenting a refresh token for validation.
 pub enum RefreshTokenStatus {
     Active,  // Found, not revoked, not expired
     Revoked, // Found but revoked
@@ -52,7 +53,7 @@ pub async fn check_refresh_token(
 }
 
 /// Stores a new refresh token for a user in the database.
-/// The token is hashed before storage for security purpsoes.
+/// The token is hashed before storage for security purposes.
 ///
 /// # Arguments
 /// * `db` - A reference to the database connection.
@@ -65,11 +66,14 @@ pub async fn check_refresh_token(
 /// * `Err` if there was an error during the database operation.
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::tokens::store_refresh_token;
-/// let db = DB::new("localhost:8529", "my_database").await.unwrap();
-/// store_refresh_token(&db, "user123", "some_refresh_token", 1700000000).await.unwrap();
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::tokens::store_refresh_token;
+///
+/// # async fn example(db: &DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// store_refresh_token(db, "user123", "some_refresh_token", 1700000000).await?;
+/// # Ok(())
+/// # }
 /// ```
 pub async fn store_refresh_token(
     db: &DB,
@@ -105,11 +109,14 @@ pub async fn store_refresh_token(
 /// * `Err` if there was an error during the database operation.
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::tokens::revoke_refresh_token;
-/// let db = DB::new("localhost:8529", "my_database").await.unwrap();
-/// revoke_refresh_token(&db, "some_refresh_token").await.unwrap();
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::tokens::revoke_refresh_token;
+///
+/// # async fn example(db: &DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// revoke_refresh_token(db, "some_refresh_token").await?;
+/// # Ok(())
+/// # }
 /// ```
 pub async fn revoke_refresh_token(
     db: &DB,
@@ -134,11 +141,14 @@ pub async fn revoke_refresh_token(
 /// * `Err` if there was an error during the database operation.
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::tokens::delete_all_user_tokens;
-/// let db = DB::new("localhost:8529", "my_database").await.unwrap();
-/// delete_all_user_tokens(&db, "user123").await.unwrap();
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::tokens::delete_all_user_tokens;
+///
+/// # async fn example(db: &DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// delete_all_user_tokens(db, "user123").await?;
+/// # Ok(())
+/// # }
 /// ```
 pub async fn delete_all_user_tokens(
     db: &DB,
@@ -166,9 +176,10 @@ pub async fn delete_all_user_tokens(
 /// * A `String` representing the SHA-256 hash of the token.
 ///
 /// # Example
-/// ```rust
-/// let token = "some_refresh_token";
-/// let hashed_token = hash_token(token);
+/// ```no_run
+/// use quorum_public::db::queries::tokens::hash_token;
+///
+/// let hashed_token = hash_token("some_refresh_token");
 /// ```
 pub(crate) fn hash_token(token: &str) -> String {
     let mut hasher = Sha256::new();

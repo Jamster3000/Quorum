@@ -1,3 +1,9 @@
+//! Shared helpers for the public server's runtime test suites.
+//!
+//! Wraps HTTP request construction, status-code assertions, and test-user
+//! creation/cleanup so the functional and robustness suites can call a
+//! single helper per scenario instead of duplicating `reqwest` plumbing.
+
 use quorum_core::startup;
 use quorum_core::utility::config::Config;
 use serde_json::json;
@@ -6,10 +12,27 @@ use std::time::Duration;
 static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
 
 #[allow(clippy::redundant_closure)]
+/// Returns the lazily initialized shared `reqwest` client.
 fn get_client() -> &'static reqwest::Client {
     CLIENT.get_or_init(|| reqwest::Client::new())
 }
 
+/// Sends a POST request to an auth endpoint and asserts the expected status.
+///
+/// The request is additionally required to have `"success": true` in the
+/// response body, so only genuinely successful calls return `Ok`.
+///
+/// # Arguments
+/// * `endpoint` - The path to post to, e.g. `/auth/signup`.
+/// * `payload` - The JSON body to send.
+/// * `expected_status` - The HTTP status code the endpoint should return.
+///
+/// # Returns
+/// The parsed response body.
+///
+/// # Errors
+/// Returns an error when the request fails, the status does not match
+/// `expected_status`, or the response reports `success: false`.
 pub async fn make_auth_request(
     endpoint: &str,
     payload: &serde_json::Value,
@@ -47,6 +70,23 @@ pub async fn make_auth_request(
     Ok(body)
 }
 
+/// Sends a POST request to an auth endpoint and asserts the expected status.
+///
+/// Unlike [`make_auth_request`], the response body's `success` field is not
+/// checked, so scenarios expecting error responses can assert only the
+/// status code.
+///
+/// # Arguments
+/// * `endpoint` - The path to post to, e.g. `/auth/login`.
+/// * `payload` - The JSON body to send.
+/// * `expected_status` - The HTTP status code the endpoint should return.
+///
+/// # Returns
+/// The parsed response body.
+///
+/// # Errors
+/// Returns an error when the request fails or the status does not match
+/// `expected_status`.
 pub async fn make_auth_request_raw(
     endpoint: &str,
     payload: &serde_json::Value,
@@ -100,6 +140,23 @@ pub async fn make_authed_request_raw(
     make_request_with_token(endpoint, access_token, payload, expected_status, false).await
 }
 
+/// Shared implementation behind [`make_authed_request`] and
+/// [`make_authed_request_raw`].
+///
+/// # Arguments
+/// * `endpoint` - The path to post to.
+/// * `access_token` - The Bearer token attached to the request.
+/// * `payload` - The JSON body to send.
+/// * `expected_status` - The HTTP status code the endpoint should return.
+/// * `require_success` - Whether the response must also report `success: true`.
+///
+/// # Returns
+/// The parsed response body.
+///
+/// # Errors
+/// Returns an error when the request fails, the status does not match
+/// `expected_status`, or (with `require_success`) the response reports
+/// `success: false`.
 async fn make_request_with_token(
     endpoint: &str,
     access_token: &str,
@@ -139,6 +196,13 @@ async fn make_request_with_token(
     Ok(body)
 }
 
+/// Generates a unique username for a test user.
+///
+/// Combines a millisecond timestamp with a random number so concurrent test
+/// runs cannot collide on the same username.
+///
+/// # Returns
+/// A unique username of the form `t<timestamp>_<random>`.
 pub fn get_test_username() -> String {
     use rand::RngExt;
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -150,6 +214,15 @@ pub fn get_test_username() -> String {
     format!("t{}_{}", timestamp % 1000000, random)
 }
 
+/// Deletes a test user's account so test runs leave no data behind.
+///
+/// # Arguments
+/// * `username` - The username (or email) the account was created with.
+/// * `password` - The password the account was created with.
+/// * `access_token` - A valid access token for the account.
+///
+/// # Errors
+/// Returns an error when the delete request fails.
 pub async fn cleanup_user(
     username: &str,
     password: &str,
@@ -168,11 +241,25 @@ pub async fn cleanup_user(
     Ok(())
 }
 
+/// Timing measurements recorded while creating a test user.
 pub struct TestUserTimings {
     pub signup: Duration,
     pub login: Duration,
 }
 
+/// Signs a test user up, logs them in, and returns the credentials and tokens.
+///
+/// # Arguments
+/// * `password` - The password for the new user.
+/// * `email` - Whether to attach a generated example.com email address.
+/// * `clean_up` - Whether to delete the account immediately after creation.
+///
+/// # Returns
+/// A tuple of `(username, email, password, access_token, timings)`; the email
+/// is an empty string when `email` was `false`.
+///
+/// # Errors
+/// Returns an error when signup, login, or the cleanup delete fails.
 pub async fn create_test_user(
     password: &str,
     email: bool,

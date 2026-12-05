@@ -25,19 +25,19 @@ use std::error::Error;
 /// * "Failed to create user" - If the database query did not return a user object, indicating that the user creation failed
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::auth;
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::auth;
 /// async fn example_signup(db: &DB) {
 ///     let username = "new_user";
 ///     let email = Some("123@example.com");
-///     let password_hash = "hashed_password";
-///     match auth::signup_user(db, username, email, password_hash).await {
+///     let password = "hashed_password".to_string();
+///     match auth::signup_user(db, username, email, password, None).await {
 ///         Ok(user) => println!("User created: {:?}", user),
 ///         Err(e) => eprintln!("Error creating user: {}", e),
 ///     }
 /// }
-///```
+/// ```
 pub async fn signup_user(
     db: &DB,
     username: &str,
@@ -95,9 +95,9 @@ pub async fn signup_user(
 /// * "Failed to delete user" - If the database query did not execute successfully, indicating that the user could not be deleted
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::auth;
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::auth;
 /// async fn example_delete_user(db: &DB) {
 ///     let user_id = "user_id_to_delete";
 ///     match auth::delete_user_by_id(db, user_id).await {
@@ -105,7 +105,7 @@ pub async fn signup_user(
 ///         Err(e) => eprintln!("Error deleting user: {}", e),
 ///     }
 /// }
-///```
+/// ```
 pub async fn delete_user_by_id(db: &DB, user_id: &str) -> Result<(), Box<dyn Error + Send + Sync>> {
     let id = user_id.trim();
     let id = id.strip_prefix("users:").unwrap_or(id);
@@ -139,18 +139,18 @@ pub async fn delete_user_by_id(db: &DB, user_id: &str) -> Result<(), Box<dyn Err
 /// * `Err(Box<dyn Error>)` - An error if the operation failed, such
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::auth;
-/// async fn example_get_user(db: &DB) {
-///     let username = "existing_user";
-///     let password = "user_password";
-///     match auth::get_user(db, username, password).await {
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::auth;
+/// async fn example_verify_credentials(db: &DB) {
+///     let username_or_email = "existing_user";
+///     let password = "user_password".to_string();
+///     match auth::verify_user_credentials(db, username_or_email, password).await {
 ///         Ok(user) => println!("User retrieved: {:?}", user),
-///         Err(e) => eprintln!("Error retrieving user: {}", e),
+///         Err((status, message)) => eprintln!("Error retrieving user ({}): {}", status, message),
 ///     }
 /// }
-///```
+/// ```
 pub async fn verify_user_credentials(
     db: &DB,
     username_or_email: &str,
@@ -233,19 +233,19 @@ pub async fn is_user_active(db: &DB, user_id: &str) -> Result<bool, Box<dyn Erro
 /// * `Err((StatusCode, String))` - An error if the operation failed, containing an HTTP status code and an error message
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::auth;
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::auth;
 /// async fn example_update_user_profile(db: &DB) {
 ///     let user_id = "user_id";
-///     let new_email = "test@example.com";
-///     let new_username = "new_username";
+///     let new_email = Some("test@example.com".to_string());
+///     let new_username = "new_username".to_string();
 ///     match auth::update_user_profile(db, user_id, new_email, new_username).await {
 ///         Ok(user) => println!("User profile updated: {:?}", user),
 ///         Err((status, message)) => eprintln!("Error updating user profile ({}): {}", status, message),
 ///     }
 /// }
-///```
+/// ```
 pub async fn update_user_profile(
     db: &DB,
     user_id: &str,
@@ -290,9 +290,9 @@ pub async fn update_user_profile(
 /// * `Err(Box<dyn Error>)` - An error if the operation failed, such as if an admin already exists or if there was a database error
 ///
 /// # Example
-/// ```rust
-/// use crate::db::DB;
-/// use crate::db::queries::auth;
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::auth;
 /// async fn example_make_admin(db: &DB) {
 ///     let username = "user_to_promote";
 ///     match auth::make_admin(db, username).await {
@@ -300,7 +300,7 @@ pub async fn update_user_profile(
 ///         Err(e) => eprintln!("Error promoting user to admin: {}", e),
 ///     }
 /// }
-///```
+/// ```
 #[allow(dead_code)]
 pub async fn make_admin(db: &DB, username: &str) -> Result<(), Box<dyn Error + Send + Sync>> {
     // Check bootstrap flag first
@@ -348,8 +348,14 @@ pub struct UserSummary {
 /// * `Err(Box<dyn Error + Send + Sync>)` - If the database query fails.
 ///
 /// # Example
-/// ```rust,ignore
-/// let users = auth::list_users(&db, Some("alice")).await.unwrap();
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::auth;
+///
+/// # async fn example(db: &DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let users = auth::list_users(db, Some("alice")).await?;
+/// # Ok(())
+/// # }
 /// ```
 pub async fn list_users(
     db: &DB,
@@ -406,8 +412,14 @@ pub async fn list_users(
 /// * `Err(Box<dyn Error + Send + Sync>)` - If the database query fails.
 ///
 /// # Example
-/// ```rust,ignore
-/// let user = auth::get_user_full(&db, "users:0uu7j7h9w6xthsniws2t").await.unwrap();
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_public::db::queries::auth;
+///
+/// # async fn example(db: &DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let user = auth::get_user_full(db, "users:0uu7j7h9w6xthsniws2t").await?;
+/// # Ok(())
+/// # }
 /// ```
 pub async fn get_user_full(
     db: &DB,

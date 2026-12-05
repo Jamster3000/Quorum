@@ -20,6 +20,27 @@ use tower::ServiceBuilder;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::set_header::SetResponseHeaderLayer;
 
+/// Build the public server's Axum router.
+///
+/// Mounts the shared `health` and `echo` routes plus the auth routes from
+/// [`auth_routes`], wrapped in permissive CORS, a set of security response
+/// headers (`x-frame-options`, `strict-transport-security`,
+/// `x-content-type-options`), and binds the database as router state for
+/// handlers that need it.
+///
+/// # Arguments
+/// * `db` - The initialized database connection the router shares with its handlers.
+///
+/// # Returns
+/// The fully configured `Router`, ready to be served with `axum::serve`.
+///
+/// # Example
+/// ```ignore
+/// // `create_router` lives in a binary crate, so doctests cannot link
+/// // against it; this example is illustrative only.
+/// let app = create_router(db);
+/// axum::serve(listener, app).await.unwrap();
+/// ```
 pub fn create_router(db: DB) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(Any)

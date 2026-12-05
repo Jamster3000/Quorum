@@ -1,3 +1,8 @@
+//! CLI commands for the public server's database and schema management.
+//!
+//! Registers the `server:update-database` command, which re-runs the public
+//! server's schema definitions against an already-initialized database.
+
 use colored::Colorize;
 use quorum_core::cli::registry::CmdCtx;
 use quorum_core::db::{self as core_db, init::DB};
