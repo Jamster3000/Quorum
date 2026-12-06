@@ -15,8 +15,8 @@
 <li><code>Err(Box&lt;dyn Error&gt;)</code> - An error if the database query fails or if retrieving the event type ID fails.</li>
 </ul>
 <h2 id="example"><a class="doc-anchor" href="#example">§</a>Example</h2>
-<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span><span class="kw">crate</span>::db::DB;
-<span class="kw">use </span><span class="kw">crate</span>::db::queries::server_logs;
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>quorum_core::db::init::DB;
+<span class="kw">use </span>quorum_core::db::queries::server_logs;
 <span class="kw">async fn </span>example_log_error(db: <span class="kw-2">&amp;</span>DB) {
     <span class="kw">let </span>message = <span class="string">"An unexpected error occurred"</span>.to_string();
     <span class="kw">let </span>error_code = <span class="number">500</span>;

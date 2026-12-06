@@ -82,7 +82,7 @@
 <a href=#82 id=82 data-nosnippet>82</a>/// * `commands` - The active command table.
 <a href=#83 id=83 data-nosnippet>83</a>/// * `name` - The full command name to look up, e.g. `server:shutdown`.
 <a href=#84 id=84 data-nosnippet>84</a>///
-<a href=#85 id=85 data-nosnippet>85</a>/// # Return
+<a href=#85 id=85 data-nosnippet>85</a>/// # Returns
 <a href=#86 id=86 data-nosnippet>86</a>/// Returns the matching `CommandDef`, or `None` if no command matches.
 <a href=#87 id=87 data-nosnippet>87</a></span><span class="kw">pub fn </span>find&lt;<span class="lifetime">'c</span>&gt;(commands: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span><span class="lifetime">'c </span>CommandDef], name: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'c </span>CommandDef&gt; {
 <a href=#88 id=88 data-nosnippet>88</a>    commands.iter().copied().find(|c| c.name == name)

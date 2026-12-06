@@ -6,7 +6,6 @@ By default, shows 100 of the most recent logs.</p>
 <ul>
 <li><code>ctx</code> - The command context; <code>ctx.raw</code> may contain the number of days to filter logs by.</li>
 </ul>
-<h2 id="example"><a class="doc-anchor" href="#example">§</a>Example</h2>
-<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code>logs(<span class="kw-2">&amp;</span>db, <span class="string">""</span>).<span class="kw">await</span>; <span class="comment">// Shows the latest 100 logs
-</span>logs(<span class="kw-2">&amp;</span>db, <span class="string">"7"</span>).<span class="kw">await</span>; <span class="comment">// Shows logs from the last 7 days
-</span>logs(<span class="kw-2">&amp;</span>db, <span class="string">"invalid"</span>).<span class="kw">await</span>; <span class="comment">// Shows usage message</span></code></pre></div></div></details></section></div></main></body></html>
+<h2 id="example"><a class="doc-anchor" href="#example">§</a>Example</h2><div class="example-wrap"><pre class="language-text"><code>&gt; server:logs     // shows the latest 100 logs
+&gt; server:logs 7   // shows logs from the last 7 days
+&gt; server:logs x   // shows the usage message</code></pre></div></div></details></section></div></main></body></html>
