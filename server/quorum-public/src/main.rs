@@ -32,3 +32,23 @@ async fn main() {
     })
     .await;
 }
+
+#[cfg(test)]
+mod schema_tests {
+    use quorum_core::server::init_schema;
+    use surrealdb::engine::local::SurrealKv;
+
+    #[tokio::test]
+    async fn embedded_schema_applies_cleanly() {
+        let dir = tempfile::tempdir().unwrap();
+
+        let db = surrealdb::Surreal::new::<SurrealKv>(dir.path().join("test.db"))
+            .await
+            .unwrap();
+        db.use_ns("test").use_db("test").await.unwrap();
+
+        init_schema(&db, include_str!("../initial.surql"))
+            .await
+            .unwrap();
+    }
+}

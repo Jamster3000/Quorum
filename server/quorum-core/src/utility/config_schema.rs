@@ -187,3 +187,61 @@ define_config_schema!(
 );
 
 pub type SerializableConfig = ConfigFields;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_known_field() {
+        let mut fields = default_config_fields();
+        let result = parse_config_field(&mut fields, "server_port", "9000");
+        assert_eq!(result, Ok(true));
+        assert_eq!(fields.server_port, 9000);
+    }
+
+    #[test]
+    fn unknown_key_returns_false() {
+        let mut fields = default_config_fields();
+        assert_eq!(
+            parse_config_field(&mut fields, "not_a_real_key", "1"),
+            Ok(false)
+        )
+    }
+
+    #[test]
+    fn unparseable_value_is_error() {
+        let mut fields = default_config_fields();
+        assert!(parse_config_field(&mut fields, "server_port", "not_a_number").is_err());
+    }
+
+    #[test]
+    fn field_str_returns_known_field_as_string() {
+        let fields = default_config_fields();
+        assert_eq!(fields.field_str("server_port"), Some("3000".to_string()));
+    }
+
+    #[test]
+    fn field_str_returns_none_foro_unknown_key() {
+        let fields = default_config_fields();
+        assert_eq!(fields.field_str("does_not_exit"), None);
+    }
+
+    #[test]
+    fn sensitive_fields_are_marked_sensitive() {
+        let jwt = CONFIG_SCHEMA
+            .iter()
+            .find(|f| f.name == "jwt_secret")
+            .unwrap();
+        assert!(jwt.sensitive);
+    }
+
+    #[test]
+    fn config_sections_have_no_duplicates() {
+        let sections = config_sections();
+        let mut unique = sections.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(unique.len(), sections.len());
+    }
+}

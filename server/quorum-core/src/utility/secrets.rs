@@ -444,3 +444,56 @@ pub fn validate_passphrase(passphrase: &str) -> Result<(), String> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use crate::utility::config_schema::default_config_fields;
+    use std::sync::{Mutex, OnceLock};
+
+    static CWD_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    struct CwdGuard(std::path::PathBuf);
+
+    impl Drop for CwdGuard {
+        fn drop(&mut self) {
+            std::env::set_current_dir(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn save_then_load_roundtrips_and_wrong_passphrase_fails() {
+        let _lock = CWD_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _guard = CwdGuard(std::env::current_dir().unwrap());
+        std::env::set_current_dir(dir.path()).unwrap();
+
+        let config = default_config_fields();
+
+        save_encrypted_config(&config, "test-passphrase").unwrap();
+        assert!(secrets_exist());
+
+        let loaded = load_encrypted_config("test-passphrase").unwrap();
+        assert_eq!(loaded.server_port, config.server_port);
+
+        assert!(load_encrypted_config("wrong-passphrase").is_err());
+    }
+
+    #[test]
+    fn corrupted_primary_falls_back_to_backup() {
+        let _lock = CWD_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _guard = CwdGuard(std::env::current_dir().unwrap());
+        std::env::set_current_dir(dir.path()).unwrap();
+
+        let config = default_config_fields();
+        save_encrypted_config(&config, "test-passphrase").unwrap();
+
+        fs::write(SECRETS_PATH, b"this is not encrypted data").unwrap();
+
+        let loaded = load_encrypted_config("test-passphrase").unwrap();
+        assert_eq!(loaded.server_port, config.server_port);
+
+        //overwrite secrets.enc with garbage bytes
+        //reread the encryption by asserting that it still successed by falling back to the backup
+    }
+}
