@@ -1,37 +1,79 @@
+//! Tauri IPC commands for signup, login, and token refresh.
+//!
+//! Validates input client-side, calls the public server's auth endpoints
+//! through [`crate::common`], and returns serializable results to the
+//! frontend. Token persistence itself lives in `common`, not here.
+
 use crate::common::{make_auth_request, refresh_stored_tokens};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+/// Tokens and identity details returned to the frontend after a successful login.
 #[derive(Serialize)]
 pub struct AuthSuccess {
+    /// The access token to send as a Bearer credential on protected requests.
     pub access_token: String,
+    /// The refresh token used to obtain a new pair when the access token expires.
     pub refresh_token: String,
+    /// The ID of the logged-in user.
     pub user_id: String,
+    /// The username of the logged-in user.
     pub username: String,
 }
 
+/// Result of a successful signup, returned to the frontend.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignupSuccess {
+    /// Human-readable confirmation message.
     pub message: String,
+    /// Whether the account has an email address attached.
     pub account_has_email: bool,
+    /// One-time backup codes, present only when the account was created
+    /// without an email address (the codes cannot be emailed in that case).
     pub backup_codes: Option<Vec<String>>,
 }
 
+/// Fields the frontend submits when signing a new user up.
 #[derive(Deserialize)]
 pub struct SignupPayload {
+    /// The requested username, 1-18 characters.
     pub username: String,
+    /// Optional email address; when present, backup codes are emailed instead
+    /// of returned in the signup response.
     pub email: Option<String>,
+    /// The account password, 8-128 characters.
     pub password: String,
+    /// Confirmation of the password, which must match `password` exactly.
     pub confirm_password: String,
 }
 
+/// Fields the frontend submits when logging a user in.
 #[derive(Deserialize)]
 pub struct LoginPayload {
+    /// The username or email address of the account to log into.
     pub username_or_email: String,
+    /// The account's password.
     pub password: String,
 }
 
+/// Creates a new user account on the public server.
+///
+/// Validates the payload client-side (username length, email shape, password
+/// strength rules, password confirmation) before sending the signup request.
+/// The server enforces the same rules again; this is a fast first line only.
+///
+/// # Arguments
+/// * `_app` - The Tauri application handle (currently unused).
+/// * `payload` - The signup fields submitted by the frontend.
+///
+/// # Returns
+/// A `SignupSuccess` with a confirmation message, whether the account has an
+/// email, and any backup codes the server returned for email-less accounts.
+///
+/// # Errors
+/// Returns an error message when validation fails, or when the server rejects
+/// the signup (duplicate username/email, server error).
 #[tauri::command]
 pub async fn signup(
     _app: tauri::AppHandle,
@@ -102,6 +144,22 @@ pub async fn signup(
     })
 }
 
+/// Logs a user in and persists the returned token pair.
+///
+/// Posts the credentials to `/auth/login`; on success the token expiry is
+/// recorded and the tokens are handed back to the frontend. The tokens
+/// themselves are stored by `common`'s refresh flow.
+///
+/// # Arguments
+/// * `app` - The Tauri application handle, used to persist the token expiry.
+/// * `payload` - The login fields submitted by the frontend.
+///
+/// # Returns
+/// An `AuthSuccess` containing the access token, refresh token, and user identity.
+///
+/// # Errors
+/// Returns the server's error message when the credentials are rejected, and
+/// a generic message when the response shape is unexpected.
 #[tauri::command]
 pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthSuccess, String> {
     let request_payload = json!({
@@ -152,7 +210,19 @@ pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthS
 }
 
 /// Refreshes the stored token pair using the stored refresh token.
-/// Serialized across callers by `refresh_stored_tokens`.
+///
+/// Thin IPC wrapper around [`crate::common::refresh_stored_tokens`], which
+/// serializes concurrent callers so only one refresh hits the server.
+///
+/// # Arguments
+/// * `app_handle` - The Tauri application handle, used to access the auth store.
+///
+/// # Returns
+/// `Ok(())` once the store holds a fresh token pair.
+///
+/// # Errors
+/// Returns an error when no refresh token is stored, the refresh is rejected,
+/// or the response cannot be parsed.
 #[tauri::command]
 pub async fn refresh_token(app_handle: tauri::AppHandle) -> Result<(), String> {
     refresh_stored_tokens(&app_handle).await

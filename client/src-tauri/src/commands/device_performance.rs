@@ -1,12 +1,23 @@
+//! Device performance measurement for the desktop client.
+//!
+//! Samples CPU, memory, swap, load, and temperature information via
+//! `sysinfo` and reduces it to a single "high"/"medium"/"low" tier that
+//! the frontend uses to scale back heavy operations on weaker devices.
+
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use sysinfo::{Components, System};
 
+/// The most recently computed performance tier and when it was computed.
 struct CachedPerformanceTier {
+    /// The cached tier, e.g. "high", "medium", or "low".
     tier: String,
+    /// When the tier was last computed; used for the 60-second cache window.
     last_updated: Instant,
 }
 
+/// Process-wide cache for the performance tier, refreshed at most once a
+/// minute so repeated IPC calls do not rescan the system every time.
 static CACHED_TIER: LazyLock<Arc<Mutex<CachedPerformanceTier>>> = LazyLock::new(|| {
     Arc::new(Mutex::new(CachedPerformanceTier {
         tier: "medium".to_string(),
@@ -32,13 +43,16 @@ static CACHED_TIER: LazyLock<Arc<Mutex<CachedPerformanceTier>>> = LazyLock::new(
 /// - Used RAM/memory
 /// - System load (1-minute average)
 ///
-/// # returns
+/// # Returns
 /// - "high" if the device is capable of running heavy operations without lagging
 /// - "medium" if the device is capable of running medium operations without lagging
 /// - "low" if the device is not capable of running medium or heavy operations without lagging
 ///
 /// # Example
-/// ```rust
+/// ```rust,ignore
+/// // Tauri command: invoked from the frontend via IPC, e.g.
+/// // invoke("get_performance_tier"). The `commands` module is private,
+/// // so doctests cannot link against it.
 /// let performance_tier = get_performance_tier().await.unwrap();
 /// assert!(performance_tier == "high" || performance_tier == "medium" || performance_tier == "low");
 /// ```
