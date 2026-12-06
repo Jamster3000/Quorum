@@ -73,3 +73,27 @@ async fn get_or_create_in_db(
         .ok_or_else(|| "Failed to create type record".into())
         .map(|record| record.id)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::test_db;
+
+    #[tokio::test]
+    async fn same_name_returns_the_same_record_id() {
+        let (db, _dir) = test_db().await;
+
+        let first = get_or_create_type(&db, "log_type", "auth").await.unwrap();
+        let second = get_or_create_type(&db, "log_type", "auth").await.unwrap();
+        assert_eq!(first, second);
+    }
+
+    #[tokio::test]
+    async fn different_names_get_different_records() {
+        let (db, _dir) = test_db().await;
+
+        let a = get_or_create_type(&db, "log_type", "auth").await.unwrap();
+        let b = get_or_create_type(&db, "log_type", "server").await.unwrap();
+        assert_ne!(a, b);
+    }
+}
