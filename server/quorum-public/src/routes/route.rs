@@ -126,28 +126,11 @@ fn auth_routes() -> Router<DB> {
 #[cfg(test)]
 mod router_tests {
     use super::*;
+    use crate::utility::test_support::ensure_config;
     use axum::body::Body;
     use http::{Request, StatusCode};
     use surrealdb::engine::local::SurrealKv;
     use tower::ServiceExt;
-
-    static CONFIG_INIT: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-
-    fn ensure_config() {
-        CONFIG_INIT.get_or_init(|| {
-            let dir = tempfile::tempdir().unwrap();
-            let original_cwd = std::env::current_dir().unwrap();
-            std::env::set_current_dir(dir.path()).unwrap();
-
-            let fields = quorum_core::utility::config_schema::default_config_fields();
-            quorum_core::utility::secrets::save_encrypted_config(&fields, "test-passphrase")
-                .unwrap();
-
-            Config::load_with_passphrase("test-passphrase").unwrap();
-
-            std::env::set_current_dir(original_cwd).unwrap();
-        });
-    }
 
     async fn test_router() -> (Router, tempfile::TempDir) {
         ensure_config();

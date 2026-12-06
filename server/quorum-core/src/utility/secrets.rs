@@ -492,8 +492,5 @@ mod test {
 
         let loaded = load_encrypted_config("test-passphrase").unwrap();
         assert_eq!(loaded.server_port, config.server_port);
-
-        //overwrite secrets.enc with garbage bytes
-        //reread the encryption by asserting that it still successed by falling back to the backup
     }
 }

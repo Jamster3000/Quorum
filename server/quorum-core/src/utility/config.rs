@@ -220,6 +220,39 @@ impl Config {
             }
         }
     }
+
+    /// Used in testing to setup config signleton.
+    ///
+    /// This skips the whole file handling, encryption, etc.
+    /// STRICTLY intended for testing usage only.
+    ///
+    /// # Arguments
+    /// * `fields` - All the available fields for config
+    ///
+    /// # Example
+    /// ```
+    /// use std::sync::OnceLock;
+    ///
+    /// static CONFIG_INIT: OnceLock<()> = OnceLock::new();
+    ///
+    /// pub(crate) fn ensure_config() {
+    ///     CONFIG_INIT.get_or_init(|| {
+    ///         quorum_core::utility::config::Config::init_with_fields(
+    ///             quorum_core::utility::config_schema::default_config_fields(),
+    ///         );
+    ///     });
+    /// }
+    /// ```
+    pub fn init_with_fields(fields: ConfigFields) {
+        if let Some(existing) = CONFIG.get() {
+            existing.store(Arc::new(fields));
+        } else {
+            CONFIG
+                .set(ArcSwap::from_pointee(fields))
+                .map_err(|_| ())
+                .expect("config already initialized");
+        }
+    }
 }
 
 pub use crate::utility::config_schema::{

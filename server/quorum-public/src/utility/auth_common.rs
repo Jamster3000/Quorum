@@ -183,3 +183,62 @@ pub fn verify_backup_code(code: &str, stored_hash: &str) -> bool {
 pub fn check_email_address(email: &str) -> bool {
     EmailAddress::is_valid(email)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backup_code_excludes_ambiguous_characters() {
+        let code = generate_backup_code(64);
+        assert_eq!(code.len(), 64);
+        assert!(code.chars().all(|c| !matches!(c, '0' | 'O' | '1' | 'l')));
+    }
+
+    #[test]
+    fn backup_codes_are_random() {
+        assert_ne!(generate_backup_code(24), generate_backup_code(24));
+    }
+
+    #[test]
+    fn backup_code_hashes_match_their_plain_codes() {
+        let entries = generate_backup_codes();
+        assert_eq!(entries.len(), 10);
+        for entry in &entries {
+            let plain = entry.plain.as_ref().unwrap();
+            assert_eq!(entry.hash, hash_backup_code(plain));
+        }
+    }
+
+    #[test]
+    fn backup_code_verification_is_exact() {
+        let code = generate_backup_code(24);
+        let stored = hash_backup_code(&code);
+        assert!(verify_backup_code(&code, &stored));
+        assert!(!verify_backup_code("wrong-code", &stored));
+        assert!(!verify_backup_code(&code, "not-even-a-hash"));
+    }
+
+    #[tokio::test]
+    async fn password_hash_roundtrips_and_wrong_password_fails() {
+        let stored = hash("correct horse battery staple".to_string())
+            .await
+            .unwrap();
+        assert!(stored.starts_with("$argon2"));
+
+        assert!(
+            verify("correct horse battery staple".to_string(), stored.clone())
+                .await
+                .unwrap()
+        );
+        assert!(verify("wrong password".to_string(), stored).await.is_err());
+    }
+
+    #[test]
+    fn email_validation_rejects_broken_addresses() {
+        assert!(check_email_address("user@example.com"));
+        assert!(!check_email_address("not-an-email"));
+        assert!(!check_email_address("user@"));
+        assert!(!check_email_address("@example.com"));
+    }
+}

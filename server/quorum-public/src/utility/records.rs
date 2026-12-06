@@ -26,3 +26,26 @@ pub fn record_id_to_string(id: &RecordId) -> Result<String, String> {
         _ => Err("Invalid ID format".to_string()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn string_key_becomes_the_plain_string() {
+        let id = RecordId::new("user", "alice");
+        assert_eq!(record_id_to_string(&id).unwrap(), "alice");
+    }
+
+    #[test]
+    fn number_key_becomes_a_string() {
+        let id = RecordId::new("user", 42i64);
+        assert_eq!(record_id_to_string(&id).unwrap(), "42");
+    }
+
+    #[test]
+    fn other_key_types_are_rejected() {
+        let id = RecordId::new("user", surrealdb_types::Array::new());
+        assert!(record_id_to_string(&id).is_err());
+    }
+}
