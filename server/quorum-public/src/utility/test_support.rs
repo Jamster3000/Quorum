@@ -1,7 +1,6 @@
 #![cfg(test)]
 
 use std::sync::OnceLock;
-
 static CONFIG_INIT: OnceLock<()> = OnceLock::new();
 
 pub(crate) fn ensure_config() {

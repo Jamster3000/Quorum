@@ -217,8 +217,8 @@ pub async fn rotate_refresh_token(
     let response = db
         .query(query)
         .bind(("user_id", format!("users:{user_id}")))
-        .bind(("new_hash", new_refresh_token))
-        .bind(("old_hash", old_refresh_token))
+        .bind(("new_hash", hash_token(new_refresh_token)))
+        .bind(("old_hash", hash_token(old_refresh_token)))
         .bind(("expires_at", expires_at))
         .await?;
 
