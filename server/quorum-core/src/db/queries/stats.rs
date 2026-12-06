@@ -225,7 +225,7 @@ mod tests {
     #[tokio::test]
     async fn get_stats_lists_created_tables() {
         let (db, _dir) = test_db().await;
-        db.query("CREATE users SET username = 'a'")
+        db.query("CREATE users SET username = 'user0', password_hash = 'x'")
             .await
             .unwrap()
             .check()
@@ -240,11 +240,13 @@ mod tests {
     async fn get_table_counts_and_paginates() {
         let (db, _dir) = test_db().await;
         for i in 0..3 {
-            db.query(format!("CREATE users SET username = 'u{i}'"))
-                .await
-                .unwrap()
-                .check()
-                .unwrap();
+            db.query(format!(
+                "CREATE users SET username = 'user{i}', password_hash = 'x'"
+            ))
+            .await
+            .unwrap()
+            .check()
+            .unwrap();
         }
 
         let page = get_table(&db, "users", 1).await.unwrap();

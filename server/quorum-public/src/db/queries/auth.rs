@@ -476,22 +476,22 @@ mod tests {
         let (db, _dir) = test_db().await;
 
         assert!(
-            signup_user(&db, "u11", None, "a".repeat(11), None)
+            signup_user(&db, "user11", None, "a".repeat(11), None)
                 .await
                 .is_err()
         );
         assert!(
-            signup_user(&db, "u12", None, "a".repeat(12), None)
+            signup_user(&db, "user12", None, "a".repeat(12), None)
                 .await
                 .is_ok()
         );
         assert!(
-            signup_user(&db, "u35", None, "a".repeat(35), None)
+            signup_user(&db, "user35", None, "a".repeat(35), None)
                 .await
                 .is_ok()
         );
         assert!(
-            signup_user(&db, "u36", None, "a".repeat(36), None)
+            signup_user(&db, "user36", None, "a".repeat(36), None)
                 .await
                 .is_err()
         );
@@ -634,7 +634,7 @@ mod tests {
         )
         .await
         .unwrap();
-        signup_user(&db, "bob", None, PASSWORD.to_string(), None)
+        signup_user(&db, "bobby", None, PASSWORD.to_string(), None)
             .await
             .unwrap();
 

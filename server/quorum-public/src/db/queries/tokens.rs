@@ -1,4 +1,3 @@
-//! Functions for managing refresh tokens in the database.
 //! This includes storing, validating, revoking, and deleting refresh tokens.
 
 use quorum_core::db::init::DB;
@@ -93,7 +92,8 @@ pub async fn store_refresh_token(
         .bind(("user_id", format!("users:{}", user_id)))
         .bind(("token_hash", token_hash))
         .bind(("expires_at", expires_at))
-        .await?;
+        .await?
+        .check()?;
 
     Ok(())
 }
@@ -242,12 +242,16 @@ mod tests {
             .await
             .unwrap();
 
-        let status = check_refresh_token(&db, "user1", "token-a").await.unwrap();
+        let status = check_refresh_token(&db, "user1", &hash_token("token-a"))
+            .await
+            .unwrap();
         assert_eq!(status, RefreshTokenStatus::Active);
 
         revoke_refresh_token(&db, "token-a").await.unwrap();
 
-        let status = check_refresh_token(&db, "user1", "token-a").await.unwrap();
+        let status = check_refresh_token(&db, "user1", &hash_token("token-a"))
+            .await
+            .unwrap();
         assert_eq!(status, RefreshTokenStatus::Revoked);
     }
 
@@ -258,7 +262,7 @@ mod tests {
             .await
             .unwrap();
 
-        let status = check_refresh_token(&db, "user1", "token-expired")
+        let status = check_refresh_token(&db, "user1", &hash_token("token-expired"))
             .await
             .unwrap();
         assert_eq!(status, RefreshTokenStatus::Invalid);
@@ -271,7 +275,7 @@ mod tests {
             .await
             .unwrap();
 
-        let status = check_refresh_token(&db, "user1", "never-stored")
+        let status = check_refresh_token(&db, "user1", &hash_token("never-stored"))
             .await
             .unwrap();
         assert_eq!(status, RefreshTokenStatus::Invalid);
@@ -284,7 +288,9 @@ mod tests {
             .await
             .unwrap();
 
-        let status = check_refresh_token(&db, "user2", "token-a").await.unwrap();
+        let status = check_refresh_token(&db, "user2", &hash_token("token-a"))
+            .await
+            .unwrap();
         assert_eq!(status, RefreshTokenStatus::Invalid);
     }
 
@@ -304,15 +310,21 @@ mod tests {
         delete_all_user_tokens(&db, "user1").await.unwrap();
 
         assert_eq!(
-            check_refresh_token(&db, "user1", "t1").await.unwrap(),
+            check_refresh_token(&db, "user1", &hash_token("t1"))
+                .await
+                .unwrap(),
             RefreshTokenStatus::Invalid
         );
         assert_eq!(
-            check_refresh_token(&db, "user1", "t2").await.unwrap(),
+            check_refresh_token(&db, "user1", &hash_token("t2"))
+                .await
+                .unwrap(),
             RefreshTokenStatus::Invalid
         );
         assert_eq!(
-            check_refresh_token(&db, "user2", "t3").await.unwrap(),
+            check_refresh_token(&db, "user2", &hash_token("t3"))
+                .await
+                .unwrap(),
             RefreshTokenStatus::Active
         );
     }
@@ -329,13 +341,13 @@ mod tests {
             .unwrap();
 
         assert_eq!(
-            check_refresh_token(&db, "user1", "old-token")
+            check_refresh_token(&db, "user1", &hash_token("old-token"))
                 .await
                 .unwrap(),
             RefreshTokenStatus::Revoked
         );
         assert_eq!(
-            check_refresh_token(&db, "user1", "new-token")
+            check_refresh_token(&db, "user1", &hash_token("new-token"))
                 .await
                 .unwrap(),
             RefreshTokenStatus::Active

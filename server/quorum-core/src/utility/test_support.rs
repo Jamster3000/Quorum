@@ -9,5 +9,8 @@ pub(crate) async fn test_db() -> (DB, tempfile::TempDir) {
         .await
         .unwrap();
     db.use_ns("test").use_db("test").await.unwrap();
+    crate::server::init_schema(&db, include_str!("../../../quorum-public/initial.surql"))
+        .await
+        .unwrap();
     (db, dir)
 }

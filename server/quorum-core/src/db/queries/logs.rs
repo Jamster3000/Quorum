@@ -175,7 +175,7 @@ mod tests {
         let logs = get_audit_logs(&db, None).await.unwrap();
         assert_eq!(logs.len(), 1);
         assert_eq!(logs[0].log_type, "auth");
-        assert_eq!(logs[0].user_id.as_deref(), Some("alice"));
+        assert_eq!(logs[0].user_id.as_deref(), Some("users:alice"));
     }
 
     #[tokio::test]
