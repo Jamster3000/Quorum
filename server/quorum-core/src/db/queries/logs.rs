@@ -154,7 +154,7 @@ mod tests {
     use crate::db::queries::audit_logs::log_audit_event;
     use crate::db::queries::server_logs::log_startup;
     use crate::models::audit_logs::AuditEvent;
-    use crate::test_support::test_db;
+    use crate::utility::test_support::test_db;
 
     #[tokio::test]
     async fn empty_database_returns_no_logs() {
