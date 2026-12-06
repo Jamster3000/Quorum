@@ -25,6 +25,7 @@ pub struct DbStats {
 }
 
 /// One page of records from a table, plus pagination metadata.
+#[derive(Debug)]
 pub struct TableRecords {
     pub records: Vec<serde_json::Value>,
     pub total: usize,
