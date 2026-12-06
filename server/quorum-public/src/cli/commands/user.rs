@@ -5,6 +5,21 @@ use quorum_core::cli::registry::CmdCtx;
 use quorum_core::db::init::DB;
 use std::error::Error;
 
+/// Resolves a user's database ID from an ID, username, or email search term.
+///
+/// Prefers exact matches on username, email, or ID; if none exist, falls back
+/// to substring matching. Fails when no user or more than one user matches.
+///
+/// # Arguments
+/// * `db` - The database connection to search.
+/// * `term` - The raw search term: a user ID (with or without the `users:` prefix), username, or email.
+///
+/// # Returns
+/// The resolved user ID with the `users:` prefix stripped.
+///
+/// # Errors
+/// Returns an error when no user matches the term, or when the term matches
+/// more than one user.
 async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + Send + Sync>> {
     let term = term.trim();
     let term_lower = term.to_lowercase();
@@ -57,8 +72,9 @@ async fn resolve_user_id(db: &DB, term: &str) -> Result<String, Box<dyn Error + 
 /// * `ctx` - The command context; `ctx.raw` contains the user ID to delete.
 ///
 /// # Example
-/// ```rust,ignore
-/// delete(&db, "user_id").await;
+/// ```text
+/// > user:delete users:abc123def456
+///    User abc123def456 deleted.
 /// ```
 pub async fn delete(ctx: CmdCtx) {
     let id = ctx.raw.trim();

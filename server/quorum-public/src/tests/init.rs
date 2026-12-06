@@ -1,3 +1,9 @@
+//! Runner for the public server's runtime test suites.
+//!
+//! Registers every functional and robustness test with a display name,
+//! runs each suite in order, and prints per-test timings with a summary of
+//! any failures at the end. Invoked at startup when testing mode is enabled.
+
 use crate::tests::functional;
 use crate::tests::robust;
 use colored::*;
@@ -8,14 +14,17 @@ use std::time::Duration;
 type FunctionalTestFn = fn() -> BoxFuture<'static, Result<TestResult, String>>;
 type RobustnessTestFn = fn() -> BoxFuture<'static, Result<RobustnessTestResult, String>>;
 
+/// Result of a functional test: how long the tested endpoint took.
 pub struct TestResult {
     pub endpoint_time: Duration,
 }
 
+/// Result of a robustness test: how long the tested endpoint took.
 pub struct RobustnessTestResult {
     pub endpoint_time: Duration,
 }
 
+/// Runs the full functional and robustness test suites in order.
 pub async fn run_all_tests() {
     println!("\n{}", "Running Tests...".yellow().bold());
 
@@ -23,6 +32,7 @@ pub async fn run_all_tests() {
     run_robust_tests().await;
 }
 
+/// Runs every registered functional test via [`run_test_suite`].
 async fn run_functional_tests() {
     println!("\n{}", "Running Functional Tests...".cyan().bold());
 
@@ -59,6 +69,7 @@ async fn run_functional_tests() {
     run_test_suite(&tests).await;
 }
 
+/// Runs every registered robustness test via [`run_robustness_suite`].
 async fn run_robust_tests() {
     println!("\n{}", "Running Robustness Tests...".magenta().bold());
 
@@ -116,6 +127,11 @@ async fn run_robust_tests() {
     run_robustness_suite(&tests).await;
 }
 
+/// Runs a suite of functional tests, printing each result with its timing
+/// and collecting failures into a summary printed at the end.
+///
+/// # Arguments
+/// * `tests` - The tests to run, as `(display name, test function)` pairs.
 async fn run_test_suite(tests: &[(&str, FunctionalTestFn)]) {
     let mut failed_tests = Vec::new();
 
@@ -164,7 +180,11 @@ async fn run_test_suite(tests: &[(&str, FunctionalTestFn)]) {
     }
 }
 
-// Cleaned up function signature
+/// Runs a suite of robustness tests, printing each result with its timing
+/// and collecting unexpected behaviors into a summary printed at the end.
+///
+/// # Arguments
+/// * `tests` - The tests to run, as `(display name, test function)` pairs.
 async fn run_robustness_suite(tests: &[(&str, RobustnessTestFn)]) {
     let mut issue_tests = Vec::new();
 

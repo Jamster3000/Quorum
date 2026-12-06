@@ -7,8 +7,8 @@ use quorum_core::cli::registry::CmdCtx;
 /// * `_ctx` - The command context, unused by this command.
 ///
 /// # Example
-/// ```rust,ignore
-/// run().await;
+/// ```text
+/// > server:test
 /// ```
 pub async fn run(_ctx: CmdCtx) {
     run_all_tests().await;

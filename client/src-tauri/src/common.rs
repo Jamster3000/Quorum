@@ -1,35 +1,64 @@
+//! Shared HTTP and token-storage plumbing for the client's auth commands.
+//!
+//! Wraps `reqwest` request construction against the public server, the
+//! success/error response envelope check, and persistence of the token pair
+//! in the Tauri store. Command handlers in `commands/` call into this module
+//! instead of talking to the network or the store directly.
+
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_store::{Store, StoreExt};
 
+/// Lazily initialized shared HTTP client reused by every request.
 static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
 
+/// Serializes token refreshes so concurrent callers never race the rotation.
 static REFRESH_LOCK: tauri::async_runtime::Mutex<()> = tauri::async_runtime::Mutex::const_new(());
 
+/// Base URL of the public Quorum server; must match `config::get_server_url()`.
 const SERVER_URL: &str = "http://127.0.0.1:3000";
+
+/// Path of the Tauri store file holding the persisted token pair.
 const AUTH_STORE_PATH: &str = ".auth.dat";
 
+/// How long (in milliseconds) before an access token expires that requests
+/// opportunistically refresh it first.
 const PROACTIVE_REFRESH_MS: i64 = 30_000;
 
+/// Returns the lazily initialized shared `reqwest` client.
 #[allow(clippy::redundant_closure)]
 fn get_client() -> &'static reqwest::Client {
     CLIENT.get_or_init(|| reqwest::Client::new())
 }
 
+/// Opens (or creates) the persistent auth store file.
+///
+/// # Arguments
+/// * `app` - The Tauri application handle used to resolve the store.
+///
+/// # Returns
+/// A shared handle to the store on success.
+///
+/// # Errors
+/// Returns an error message when the store cannot be opened.
 fn get_auth_store(app: &AppHandle) -> Result<Arc<Store<tauri::Wry>>, String> {
     app.store(AUTH_STORE_PATH)
         .map_err(|e| format!("Failed to access auth store: {e}"))
 }
 
+/// Reads a string value from the auth store.
 fn store_get_string(store: &Store<tauri::Wry>, key: &str) -> Option<String> {
     store.get(key).and_then(|v| v.as_str().map(str::to_string))
 }
 
+/// Reads an integer value from the auth store.
 fn store_get_i64(store: &Store<tauri::Wry>, key: &str) -> Option<i64> {
     store.get(key).and_then(|v| v.as_i64())
 }
 
+/// Returns the current Unix time in milliseconds, or `0` if the system clock
+/// is set before the epoch.
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -52,6 +81,19 @@ pub fn store_access_token_expiry(app: &AppHandle, expires_in: i64) {
 /// it is about to expire. A failed opportunistic refresh is deliberately
 /// non-fatal: the request goes out with the old token and the 401 path
 /// remains the backstop.
+/// Returns the stored access token, opportunistically refreshing first when
+/// it is about to expire. A failed opportunistic refresh is deliberately
+/// non-fatal: the request goes out with the old token and the 401 path
+/// remains the backstop.
+///
+/// # Arguments
+/// * `app` - The Tauri application handle used to access the auth store.
+///
+/// # Returns
+/// The stored access token.
+///
+/// # Errors
+/// Returns an error when no access token is stored or the store is unreadable.
 async fn current_access_token(app: &AppHandle) -> Result<String, String> {
     let store = get_auth_store(app)?;
     let Some(access_token) = store_get_string(&store, "access_token") else {
@@ -71,6 +113,17 @@ async fn current_access_token(app: &AppHandle) -> Result<String, String> {
     Ok(access_token)
 }
 
+/// POSTs a JSON payload to a public (unauthenticated) endpoint.
+///
+/// # Arguments
+/// * `endpoint` - The server path to post to, e.g. `/auth/login`.
+/// * `payload` - The JSON body to send.
+///
+/// # Returns
+/// A `(status code, parsed body)` pair.
+///
+/// # Errors
+/// Returns an error when the request or body parsing fails.
 async fn post_json(endpoint: &str, payload: &Value) -> Result<(u16, Value), String> {
     let response = get_client()
         .post(format!("{SERVER_URL}{endpoint}"))
@@ -88,6 +141,18 @@ async fn post_json(endpoint: &str, payload: &Value) -> Result<(u16, Value), Stri
     Ok((status, body))
 }
 
+/// POSTs a JSON payload with a Bearer token attached.
+///
+/// # Arguments
+/// * `endpoint` - The server path to post to.
+/// * `payload` - The JSON body to send.
+/// * `access_token` - The Bearer token for the `Authorization` header.
+///
+/// # Returns
+/// A `(status code, parsed body)` pair.
+///
+/// # Errors
+/// Returns an error when the request or body parsing fails.
 async fn post_json_bearer(
     endpoint: &str,
     payload: &Value,
@@ -110,6 +175,20 @@ async fn post_json_bearer(
     Ok((status, body))
 }
 
+/// Validates the server's standard response envelope.
+///
+/// The request must have returned `expected_status` and the body must report
+/// `"success": true`; anything else is converted into the server's error
+/// message.
+///
+/// # Arguments
+/// * `status` - The HTTP status code the request returned.
+/// * `body` - The parsed response body.
+/// * `expected_status` - The status code the caller required.
+///
+/// # Errors
+/// Returns the server's error message on a status mismatch or a
+/// `success: false` body.
 fn check_envelope(status: u16, body: &Value, expected_status: u16) -> Result<(), String> {
     if status != expected_status {
         let error_msg = body["message"].as_str().unwrap_or("Unknown error");

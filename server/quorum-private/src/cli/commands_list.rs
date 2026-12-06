@@ -8,17 +8,20 @@ use quorum_core::cli::commands::db::db_delete;
 use quorum_core::cli::commands::server::login;
 use quorum_core::cli::registry::CommandDef;
 
-/// Source of truth for commands
+/// CLI commands exclusive to the private (self-hosted) server.
 ///
-/// The commands are formatted as follows
-/// `name` - name of the command
-/// `Summary` - Short summary of what the command is
-/// `description` - the full length of the description
-/// `usage` - How to use the command
-/// `requires_auth` - true if it requires to be authenticated or not
-/// `requires_admin` - true if it requires user to be the administrator
-/// `params` - parameters that the command takes along with the meaning/description of that parameter
-/// `handler` - the function that it should run when the command is entered
+/// Commands shared by every Quorum server are defined in `quorum_core`'s
+/// command registry; this table registers the private-only additions and is
+/// passed to `run_server` as `extra_commands`. Each entry is formatted as
+/// follows:
+/// * `name` - name of the command
+/// * `summary` - short summary of what the command is
+/// * `description` - the full length of the description
+/// * `usage` - how to use the command
+/// * `requires_auth` - true if it requires the user to be authenticated
+/// * `requires_admin` - true if it requires the user to be the administrator
+/// * `params` - parameters the command takes, with the meaning of each
+/// * `handler` - the function to run when the command is entered
 pub static PRIVATE_COMMANDS: &[CommandDef] = &[
     quorum_core::cmd!(
         "config:config",

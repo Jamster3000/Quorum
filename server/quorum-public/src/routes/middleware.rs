@@ -64,7 +64,9 @@ pub fn auth_error() -> Response {
 /// Only resolves on requests that passed through [`require_access_token`]; the
 /// middleware is what inserts the claims into the request extensions.
 ///
-/// ```rust,ignore
+/// ```ignore
+/// // Illustrative handler signature; doctest cannot link against this
+/// // binary crate's items.
 /// pub async fn me(auth: AuthUser) -> impl IntoResponse {
 ///     let user_id = auth.0.sub;
 ///     // ...
@@ -73,6 +75,12 @@ pub fn auth_error() -> Response {
 #[derive(Clone, Debug)]
 pub struct AuthUser(pub Claims);
 
+/// Resolves [`AuthUser`] from the request extensions inserted by
+/// [`require_access_token`].
+///
+/// # Returns
+/// The `AuthUser` extractor on success, or the standard `401` response from
+/// [`auth_error`] when the middleware did not attach any claims.
 impl<S> FromRequestParts<S> for AuthUser
 where
     S: Send + Sync,

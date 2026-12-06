@@ -1,3 +1,9 @@
+//! Robustness tests for the public server's auth endpoints.
+//!
+//! Each test submits a malformed, extreme, or hostile input to one endpoint
+//! and asserts the server rejects it with the expected status instead of
+//! crashing or accepting it, reporting how long the request took.
+
 use crate::tests::common::{
     cleanup_user, get_test_username, make_auth_request_raw, make_authed_request_raw,
 };
@@ -467,7 +473,7 @@ pub async fn test_logout_invalid_token() -> Result<RobustnessTestResult, String>
     Ok(RobustnessTestResult { endpoint_time })
 }
 
-//Test updating profile username with an empty field
+/// Updates a profile with an empty username and verifies it is rejected with `400`.
 pub async fn test_update_profile_empty_username() -> Result<RobustnessTestResult, String> {
     let username = get_test_username();
 

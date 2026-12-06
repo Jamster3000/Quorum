@@ -1,9 +1,13 @@
 //! Health check endpoint.
-//! This endpoint is used to check if the server is running and healthy.
+//!
+//! Used to check that the server is running and responding. Returns a JSON
+//! body with a fixed `"ok"` status plus a random critical-success flavour
+//! message on a natural 20.
 
 use axum::Json;
 use serde::Serialize;
 
+/// Response body of the health check endpoint.
 #[derive(Serialize)]
 pub struct HealthResponse {
     pub status: &'static str,
@@ -18,10 +22,13 @@ pub struct HealthResponse {
 ///
 /// # Example
 /// ```
-/// use axum::Json;
+/// use quorum_core::routes::health::health;
 ///
+/// # #[tokio::main]
+/// # async fn main() {
 /// let response = health().await;
 /// assert_eq!(response.status, "ok");
+/// # }
 /// ```
 pub async fn health() -> Json<HealthResponse> {
     //roll random number, return the number IF it's 20

@@ -1,5 +1,8 @@
-//! Authentication-related route handlers
-//! Handles user signup, login, account deletion, data retrieval, token refresh, and logout.
+//! Authentication-related route handlers.
+//!
+//! Handles user signup, login, account deletion, data retrieval, token refresh,
+//! and logout, along with the shared helpers those handlers use (background
+//! audit logging, token issuing, and credential verification).
 
 use super::middleware::AuthUser;
 use crate::db::queries::auth;
@@ -23,6 +26,10 @@ use tokio::sync::mpsc;
 
 /// Writes an audit event in the background so the response isn't held up by the write.
 /// Failures are ignored, matching the previous `let _ = log_audit_event(...)` behaviour.
+///
+/// # Arguments
+/// * `db` - The database connection to write the event with.
+/// * `event` - The audit event to record.
 fn audit(db: &DB, event: AuditEvent) {
     static WRITER: OnceLock<mpsc::UnboundedSender<(DB, AuditEvent)>> = OnceLock::new();
 
@@ -40,6 +47,12 @@ fn audit(db: &DB, event: AuditEvent) {
 }
 
 /// Logs a failure audit event and returns the standard failure response.
+///
+/// # Arguments
+/// * `db` - The database connection to write the audit event with.
+/// * `event` - The audit event to record before responding.
+/// * `status` - The HTTP status code for the failure response.
+/// * `message` - The human-readable failure message.
 fn audited_failure<T: FailureResponse>(
     db: &DB,
     event: AuditEvent,
@@ -52,6 +65,14 @@ fn audited_failure<T: FailureResponse>(
 
 /// Generates the access/refresh token pair, stores the refresh token, and
 /// builds the response body. Shared by `signup` and `login`.
+///
+/// # Arguments
+/// * `db` - The database connection used to store the refresh token.
+/// * `user_id` - The ID of the user the tokens belong to.
+/// * `username` - The username embedded in both tokens.
+///
+/// # Returns
+/// The `TokenResponse` containing the access token, refresh token, and expiry.
 ///
 /// # Errors
 /// * `"Failed to generate access token"` / `"Failed to generate refresh token"` — JWT encoding failed
@@ -98,7 +119,9 @@ async fn issue_tokens(
 ///
 /// Only used for signups without an email address: with no email to send the
 /// codes to, the codes are returned directly in the signup response instead.
-/// Returns `(plain, hashed)`.
+///
+/// # Returns
+/// A `(plain, hashed)` pair: the displayable codes and their Argon2 hashes.
 fn generate_backup_code_pair() -> (Vec<String>, Vec<String>) {
     let codes = generate_backup_codes();
     let plain = codes.iter().filter_map(|code| code.plain.clone()).collect();
@@ -151,7 +174,7 @@ fn extract_user_id(user: &User) -> Result<String, String> {
 /// # Returns
 /// * `(StatusCode, Json<SignupResponse>)` - The HTTP status code and JSON response containing the authentication token, backup codes if applicable, or an error message
 ///
-/// # Error
+/// # Errors
 /// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error processing the password, creating the user, generating tokens, or storing the refresh token
 /// * `StatusCode::CONFLICT` - If the username already exists
 /// * `StatusCode::BAD_REQUEST` - If the password length is invalid or the email already exists
@@ -249,7 +272,7 @@ pub async fn signup(
 /// # Returns
 /// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response containing the authentication token or error message
 ///
-/// # Error
+/// # Errors
 /// * `StatusCode::UNAUTHORIZED` - If the username/email or password is incorrect
 /// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error verifying credentials, generating tokens, or storing the refresh token
 ///
@@ -314,11 +337,15 @@ pub async fn login(
 /// # Returns
 /// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response indicating success or failure of the account deletion
 ///
+/// # Errors
+/// * `StatusCode::UNAUTHORIZED` - If the username/email or password is incorrect
+/// * `StatusCode::INTERNAL_SERVER_ERROR` - If deleting the user record fails
+///
 /// # Example
 /// ```rust
 /// let payload = DeleteAccountRequest {
-///     username_or_email: "john_doe",
-///     password: "secret_password",
+///     username_or_email: "john_doe".to_string(),
+///     password: "secret_password".to_string(),
 /// };
 /// ```
 pub async fn delete_account(
@@ -388,11 +415,14 @@ pub async fn delete_account(
 /// # Returns
 /// * `(StatusCode, Json<UserDataResponse>)` - The HTTP status code and JSON response containing the requested user data or an error message
 ///
+/// # Errors
+/// * `StatusCode::UNAUTHORIZED` - If the username/email or password is incorrect
+///
 /// # Example
 /// ```rust
 /// let payload = GetUserDataRequest {
-///     username_or_email: "john_doe",
-///     password: "secret_password",
+///     username_or_email: "john_doe".to_string(),
+///     password: "secret_password".to_string(),
 ///     fields: vec!["id".to_string(), "username".to_string()],
 /// };
 /// ```
@@ -475,6 +505,17 @@ pub async fn get_user_data(
 /// in a single transaction: the new refresh token is stored and the presented
 /// one is revoked together. Presenting a revoked token again revokes every
 /// session for the user (reuse detection).
+///
+/// # Arguments
+/// * `State(db)` - Shared state containing the database connection
+/// * `Json(payload)` - The refresh request payload containing the refresh token
+///
+/// # Returns
+/// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response containing the new token pair or an error message
+///
+/// # Errors
+/// * `StatusCode::UNAUTHORIZED` - If the refresh token is invalid, expired, or revoked, or the account is banned or deleted
+/// * `StatusCode::INTERNAL_SERVER_ERROR` - If generating or rotating the tokens fails
 pub async fn refresh_token(
     State(db): State<DB>,
     Json(payload): Json<RefreshTokenRequest>,
@@ -626,7 +667,7 @@ pub async fn refresh_token(
 /// # Returns
 /// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response indicating success or failure of the logout operation
 ///
-/// # Error
+/// # Errors
 /// * `StatusCode::INTERNAL_SERVER_ERROR` - If there is an error revoking the refresh token
 ///
 /// # Example
@@ -705,10 +746,14 @@ pub async fn logout(
 /// # Returns
 /// * `(StatusCode, Json<AuthTokenResponse>)` - The HTTP status code and JSON response indicating success or failure of the profile update operation
 ///
+/// # Errors
+/// * `StatusCode::BAD_REQUEST` - If the new username is empty
+/// * `StatusCode::INTERNAL_SERVER_ERROR` - If updating the user record fails
+///
 /// # Example
 /// ```rust
 /// let payload = UpdateUserProfileRequest {
-///     username: Some("new_username".to_string()),
+///     username: "new_username".to_string(),
 ///     email: Some("new_email@example.com".to_string()),
 /// };
 /// ```

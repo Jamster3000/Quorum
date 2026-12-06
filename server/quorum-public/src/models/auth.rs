@@ -1,8 +1,15 @@
+//! Auth API request and response bodies.
+//!
+//! Defines the JSON envelopes for signup, login, logout, token refresh,
+//! account deletion, and user-data retrieval, plus the shared
+//! `FailureResponse` trait used to build consistent failure bodies.
+
 use crate::models::user::UserResponse;
 use axum::Json;
 use http::StatusCode;
 use serde::{Deserialize, Serialize};
 
+/// Request body for `signup`.
 #[derive(Debug, Deserialize)]
 pub struct SignupRequest {
     pub username: String,
@@ -10,6 +17,7 @@ pub struct SignupRequest {
     pub password: String,
 }
 
+/// Success response for `signup`: auth tokens plus any generated backup codes.
 #[derive(Debug, Serialize)]
 pub struct SignupResponse {
     #[serde(flatten)]
@@ -18,23 +26,27 @@ pub struct SignupResponse {
     pub backup_codes: Option<Vec<String>>,
 }
 
+/// Request body for `login`.
 #[derive(Debug, Deserialize)]
 pub struct LoginRequest {
     pub username_or_email: String,
     pub password: String,
 }
 
+/// Request body for `logout`.
 #[derive(Debug, Deserialize)]
 pub struct LogoutRequest {
     pub refresh_token: String,
 }
 
+/// Request body for `delete_account`.
 #[derive(Debug, Deserialize)]
 pub struct DeleteAccountRequest {
     pub username_or_email: String,
     pub password: String,
 }
 
+/// Request body for `get_user_data`.
 #[derive(Debug, Deserialize)]
 pub struct GetUserDataRequest {
     pub username_or_email: String,
@@ -42,6 +54,7 @@ pub struct GetUserDataRequest {
     pub fields: Vec<String>,
 }
 
+/// Response body for `get_user_data`.
 #[derive(Debug, Serialize)]
 pub struct UserDataResponse {
     pub success: bool,
@@ -49,6 +62,7 @@ pub struct UserDataResponse {
     pub message: String,
 }
 
+/// A freshly issued access/refresh token pair.
 #[derive(Debug, Serialize)]
 pub struct TokenResponse {
     pub access_token: String,
@@ -56,6 +70,7 @@ pub struct TokenResponse {
     pub expires_in: i64,
 }
 
+/// Standard auth envelope: success flag, optional user, optional tokens.
 #[derive(Debug, Serialize)]
 pub struct AuthTokenResponse {
     pub success: bool,
@@ -64,6 +79,7 @@ pub struct AuthTokenResponse {
     pub message: String,
 }
 
+/// Request body for `refresh_token`.
 #[derive(Debug, Deserialize)]
 pub struct RefreshTokenRequest {
     pub refresh_token: String,
@@ -74,10 +90,12 @@ pub struct RefreshTokenRequest {
 /// Lets the shared failure helpers (`failure` / `audited_failure`) build the
 /// right envelope for each endpoint without the endpoints hand-rolling it.
 pub(crate) trait FailureResponse {
+    /// Build an instance of the response body carrying only the failure message.
     fn failure(message: String) -> Self;
 }
 
 impl FailureResponse for AuthTokenResponse {
+    /// Failure body with `success: false` and no user or tokens.
     fn failure(message: String) -> Self {
         Self {
             success: false,
@@ -89,6 +107,7 @@ impl FailureResponse for AuthTokenResponse {
 }
 
 impl FailureResponse for SignupResponse {
+    /// Failure body with no backup codes.
     fn failure(message: String) -> Self {
         Self {
             auth: AuthTokenResponse::failure(message),
@@ -98,6 +117,7 @@ impl FailureResponse for SignupResponse {
 }
 
 impl FailureResponse for UserDataResponse {
+    /// Failure body with `success: false` and no data payload.
     fn failure(message: String) -> Self {
         Self {
             success: false,

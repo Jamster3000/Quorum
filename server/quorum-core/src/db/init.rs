@@ -9,8 +9,22 @@ use std::path::Path;
 use surrealdb::Surreal;
 use surrealdb::engine::local::SurrealKv;
 
+/// An initialized SurrealDB connection bound to the configured namespace and database.
 pub type DB = Surreal<surrealdb::engine::local::Db>;
 
+/// Open the embedded SurrealKV database and bind it to the configured namespace.
+///
+/// Reads `surreal_data_path`, `surreal_ns`, and `surreal_db` from `Config`, opens
+/// (or creates) the database at that path, and selects the namespace/database.
+///
+/// # Errors
+///
+/// Returns an `Err` when:
+/// - the data path is missing, unwritable, or the database file is corrupted,
+/// - or the namespace/database cannot be selected.
+///
+/// # Returns
+/// A connected `DB` handle on success.
 pub async fn init() -> Result<DB, Box<dyn Error>> {
     let config = Config::get();
     let path = &config.surreal_data_path;

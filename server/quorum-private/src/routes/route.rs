@@ -1,4 +1,9 @@
-//! Routes for the public Quorum server.
+//! Routes for the private Quorum server.
+//!
+//! Builds the private server's Axum router: the shared `health` and `echo`
+//! endpoints from `quorum-core`, wrapped in permissive CORS and standard
+//! security response headers. The private server exposes no data routes;
+//! all operator interaction happens through the terminal CLI.
 
 use axum::{
     Router,
@@ -11,6 +16,26 @@ use tower::ServiceBuilder;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::set_header::SetResponseHeaderLayer;
 
+/// Build the private server's Axum router.
+///
+/// Wraps the shared `health` and `echo` routes in permissive CORS and a
+/// set of security response headers (`x-frame-options`,
+/// `strict-transport-security`, `x-content-type-options`), and binds the
+/// database as router state for handlers that need it.
+///
+/// # Arguments
+/// * `db` - The initialized database connection the router shares with its handlers.
+///
+/// # Returns
+/// The fully configured `Router`, ready to be served with `axum::serve`.
+///
+/// # Example
+/// ```ignore
+/// // `create_router` lives in a binary crate, so doctests cannot link
+/// // against it; this example is illustrative only.
+/// let app = create_router(db);
+/// axum::serve(listener, app).await.unwrap();
+/// ```
 pub fn create_router(db: DB) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(Any)

@@ -21,9 +21,9 @@ const EVENT_TYPE_TABLE: &str = "server_log_event_types";
 /// * `Err(Box<dyn Error>)` - An error if the database query fails or if retrieving the event type ID fails.
 ///
 /// # Example
-/// ```
-/// use crate::db::DB;
-/// use crate::db::queries::server_logs;
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_core::db::queries::server_logs;
 /// async fn example_log_startup(db: &DB) {
 ///     let duration_ms = 1500;
 ///     match server_logs::log_startup(db, duration_ms).await {
@@ -47,9 +47,9 @@ pub async fn log_startup(db: &DB, duration_ms: i64) -> Result<(), Box<dyn Error 
 /// * `Err(Box<dyn Error>)` - An error if the database query fails or if retrieving the event type ID fails.
 ///
 /// # Example
-/// ```
-/// use crate::db::DB;
-/// use crate::db::queries::server_logs;
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_core::db::queries::server_logs;
 /// async fn example_log_shutdown(db: &DB) {
 ///     let duration_ms = 1200;
 ///     match server_logs::log_shutdown(db, duration_ms).await {
@@ -74,9 +74,9 @@ pub async fn log_shutdown(db: &DB, duration_ms: i64) -> Result<(), Box<dyn Error
 /// * `Err(Box<dyn Error>)` - An error if the database query fails or if retrieving the event type ID fails.
 ///
 /// # Example
-/// ```
-/// use crate::db::DB;
-/// use crate::db::queries::server_logs;
+/// ```no_run
+/// use quorum_core::db::init::DB;
+/// use quorum_core::db::queries::server_logs;
 /// async fn example_log_error(db: &DB) {
 ///     let message = "An unexpected error occurred".to_string();
 ///     let error_code = 500;

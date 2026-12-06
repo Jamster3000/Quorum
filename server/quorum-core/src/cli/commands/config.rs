@@ -22,10 +22,11 @@ use colored::Colorize;
 /// * `ctx` - The command context; `ctx.raw` contains the subcommand, key, or key and value.
 ///
 /// # Example
-/// ```rust,ignore
-/// config("show").await;            // prints the configuration
-/// config("keys").await;            // lists all configuration keys
-/// config("server_host").await;     // prints one key's value and details
+/// ```text
+/// > config:config show                 // prints the configuration
+/// > config:config keys                 // lists all configuration keys
+/// > config:config server_host          // prints one key's value and details
+/// > config:config server_host 0.0.0.0  // updates and persists one key
 /// ```
 pub async fn config(ctx: CmdCtx) {
     let mut parts = ctx.raw.split_whitespace();

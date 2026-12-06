@@ -17,6 +17,10 @@ use routes::route::create_router;
 use std::future::Future;
 use std::pin::Pin;
 
+/// Public server binary entry point.
+///
+/// wires the public server's schema, router, and CLI commands into the
+/// shared `run_server` lifecycle and blocks until the server shuts down.
 #[tokio::main]
 async fn main() {
     run_server(ServerOptions {

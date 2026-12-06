@@ -37,6 +37,14 @@ impl Config {
     /// wizard, prompts for a passphrase, encrypts the config, saves it, then loads it.
     ///
     /// On subsequent runs, prompts for the passphrase and decrypts the existing file.
+    ///
+    /// # Errors
+    ///
+    /// Returns an `Err` when the secrets file is missing or corrupted, the
+    /// passphrase is wrong, or the decrypted config fails to deserialize.
+    ///
+    /// # Returns
+    /// `Ok(())` once the global singleton has been initialized.
     pub fn load() -> Result<(), Box<dyn std::error::Error>> {
         if !Path::new(SECRETS_PATH).exists() && Path::new(SECRETS_BACKUP_PATH).exists() {
             let backup_data = std::fs::read(SECRETS_BACKUP_PATH)
@@ -83,6 +91,18 @@ impl Config {
     }
 
     /// Reloads configuration from `secrets.enc` without restarting the server.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `Config::load()` has not been called first (config not initialized).
+    ///
+    /// # Errors
+    ///
+    /// Returns an `Err` when the prompt cannot be read, the passphrase is
+    /// wrong, or the reloaded config fails to decrypt or deserialize.
+    ///
+    /// # Returns
+    /// `Ok(())` once the reloaded values are visible to all threads.
     pub fn reload() -> Result<(), Box<dyn std::error::Error>> {
         typewriter_println(&format!(
             "{}",
@@ -102,6 +122,17 @@ impl Config {
     }
 
     /// Loads config with a known passphrase (used during setup and testing).
+    ///
+    /// # Arguments
+    /// * `passphrase` - The passphrase to decrypt `secrets.enc` with.
+    ///
+    /// # Errors
+    ///
+    /// Returns an `Err` when decryption or deserialization fails, or when the
+    /// singleton was already set through a different code path.
+    ///
+    /// # Returns
+    /// `Ok(())` once the config is stored in the global singleton.
     pub fn load_with_passphrase(passphrase: &str) -> Result<(), Box<dyn std::error::Error>> {
         let config_fields = load_encrypted_config(passphrase)
             .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
@@ -117,6 +148,13 @@ impl Config {
     }
 
     /// Returns a snapshot of the current configuration.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `Config::load()` has not been called first (config not initialized).
+    ///
+    /// # Returns
+    /// An atomic snapshot guard of the live `ConfigFields`.
     pub fn get() -> arc_swap::Guard<Arc<ConfigFields>> {
         CONFIG
             .get()
@@ -130,7 +168,7 @@ impl Config {
     /// * `config_key` - The name of the field to update (e.g., "server_port", "jwt_secret")
     /// * `config_value` - The new value as a string (will be parsed to the field's type)
     ///
-    /// # Error
+    /// # Errors
     /// Returns an error if:
     /// - The key is unknown
     /// - The value cannot be parsed to the field's type

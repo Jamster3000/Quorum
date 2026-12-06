@@ -1,8 +1,8 @@
 //! JWT token generation and verification.
 //!
-//! This module provides functions to create access and refresh tokens with appropriate claims,
-//! and to validate tokens against the configured JWT secret. All configuration values are loaded
-//! from environment variables and cached in the `Config` singleton.
+//! Creates access and refresh tokens with the appropriate claims, and validates
+//! tokens against the configured JWT secret. All configuration values come from
+//! the encrypted `Config` singleton.
 
 use chrono::{Duration, Utc};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
@@ -12,6 +12,7 @@ use std::error::Error;
 use std::sync::{Arc, OnceLock, RwLock};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+/// The JWT payload carried by both access and refresh tokens.
 pub struct Claims {
     pub sub: String,
     pub username: String,
@@ -59,6 +60,8 @@ fn keys_for(secret: &[u8]) -> Arc<JwtKeys> {
     keys
 }
 
+/// The shared `Validation` profile for incoming tokens: default algorithms
+/// and expiry enforcement, initialized once.
 fn validation() -> &'static Validation {
     VALIDATION.get_or_init(Validation::default)
 }
@@ -85,7 +88,7 @@ fn validation() -> &'static Validation {
 ///
 /// # Example
 /// ```rust,no_run
-/// use crate::utility::jwt;
+/// use quorum_public::utility::jwt;
 ///
 /// let token = jwt::generate_access_token("user123", "john_doe")
 ///     .expect("Failed to generate token");
@@ -133,7 +136,7 @@ pub fn generate_access_token(user_id: &str, username: &str) -> Result<String, Bo
 ///
 /// # Example
 /// ```rust,no_run
-/// use crate::utility::jwt;
+/// use quorum_public::utility::jwt;
 ///
 /// let token = jwt::generate_refresh_token("user123", "john_doe")
 ///     .expect("Failed to generate token");
@@ -182,7 +185,7 @@ pub fn generate_refresh_token(user_id: &str, username: &str) -> Result<String, B
 ///
 /// # Example
 /// ```rust,no_run
-/// use crate::utility::jwt;
+/// use quorum_public::utility::jwt;
 ///
 /// let token = "eyJ0eXAiOiJKV1QiLCJhbGc..."; // Valid JWT
 /// match jwt::verify_token(token) {

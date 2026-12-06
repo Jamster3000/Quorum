@@ -10,18 +10,21 @@
 use crate::db::init::DB;
 use std::error::Error;
 
+/// Row count and estimated byte size for one table.
 pub struct TableStat {
     pub name: String,
     pub count: usize,
     pub size_bytes: usize,
 }
 
+/// Aggregated statistics for the whole database.
 pub struct DbStats {
     pub tables: Vec<TableStat>,
     pub total_size_bytes: usize,
     pub total_rows: usize,
 }
 
+/// One page of records from a table, plus pagination metadata.
 pub struct TableRecords {
     pub records: Vec<serde_json::Value>,
     pub total: usize,
@@ -91,13 +94,18 @@ async fn estimate_table_size(
 /// * `Ok(DbStats)` - A struct containing statistics about the database if the query is successful.
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails.
 ///
-/// # Examples
-/// ```rust,ignore
-/// let stats = get_stats(&db).await.unwrap();
+/// # Example
+/// ```no_run
+/// use quorum_core::db::queries::stats::get_stats;
+///
+/// # async fn example(db: &quorum_core::db::init::DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let stats = get_stats(db).await?;
 /// println!("Total tables: {}", stats.tables.len());
 /// for table in stats.tables {
 ///     println!("Table: {}, Count: {}, Size: {} bytes", table.name, table.count, table.size_bytes);
 /// }
+/// # Ok(())
+/// # }
 /// ```
 pub async fn get_stats(db: &DB) -> Result<DbStats, Box<dyn Error + Send + Sync>> {
     let mut info_response = db.query("INFO FOR DB").await?;
@@ -145,13 +153,18 @@ pub async fn get_stats(db: &DB) -> Result<DbStats, Box<dyn Error + Send + Sync>>
 /// * `Ok(TableRecords)` - A struct containing the records, total count, current page, total pages, and estimated size in bytes if the query is successful.
 /// * `Err(Box<dyn Error + Send + Sync>)` - An error if the query fails or if the table does not exist.
 ///
-/// # Examples
-/// ```rust,ignore
-/// let table_records = get_table(&db, "users", 1).await.unwrap();
+/// # Example
+/// ```no_run
+/// use quorum_core::db::queries::stats::get_table;
+///
+/// # async fn example(db: &quorum_core::db::init::DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let table_records = get_table(db, "users", 1).await?;
 /// println!("Total records: {}", table_records.total);
 /// for record in table_records.records {
 ///     println!("{:?}", record);
 /// }
+/// # Ok(())
+/// # }
 /// ```
 pub async fn get_table(
     db: &DB,

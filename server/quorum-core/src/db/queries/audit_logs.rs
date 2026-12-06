@@ -34,13 +34,17 @@ use surrealdb_types::{RecordId, RecordIdKey};
 /// * `Ok(())` - If the audit event was successfully logged.
 /// * `Err(Box<dyn Error>)` - If the logging operation failed.
 ///
-/// # Examples
-/// ```rust
-/// // Full example with all fields
-/// use models::server::AuditEvent;
+/// # Example
 ///
-/// let _ = db::queries::audit_logs::log_audit_event(
-///     &db,
+/// Full example with all fields:
+///
+/// ```no_run
+/// use quorum_core::db::queries::audit_logs::log_audit_event;
+/// use quorum_core::models::audit_logs::AuditEvent;
+///
+/// # async fn example(db: &quorum_core::db::init::DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let _ = log_audit_event(
+///     db,
 ///     AuditEvent {
 ///         log_type: "server_event".to_string(),
 ///         action: Some("Server startup".to_string()),
@@ -50,21 +54,28 @@ use surrealdb_types::{RecordId, RecordIdKey};
 ///         old_value: Some("Server was not running".to_string()),
 ///         user_id: Some("zd0wx5u17prfcw4hn2uf".to_string()),
 ///     }
-/// ).await;
+/// ).await?;
+/// # Ok(())
+/// # }
 /// ```
 ///
-/// ```rust
-/// // Minimal example with only required parameters
-/// use models::server::AuditEvent;
+/// Minimal example with only the required parameters:
 ///
-/// let _ = db::queries::audit_logs::log_audit_event(
-///     &db,
+/// ```no_run
+/// use quorum_core::db::queries::audit_logs::log_audit_event;
+/// use quorum_core::models::audit_logs::AuditEvent;
+///
+/// # async fn example(db: &quorum_core::db::init::DB) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+/// let _ = log_audit_event(
+///     db,
 ///     AuditEvent {
 ///         log_type: "server_event".to_string(),
-///         user_id: "zd0wx5u17prfcw4hn2uf".to_string(),
+///         user_id: Some("zd0wx5u17prfcw4hn2uf".to_string()),
 ///         ..Default::default()
 ///     }
-/// ).await;
+/// ).await?;
+/// # Ok(())
+/// # }
 /// ```
 pub async fn log_audit_event(
     db: &DB,
