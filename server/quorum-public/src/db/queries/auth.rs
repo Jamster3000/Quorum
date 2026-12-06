@@ -434,3 +434,229 @@ pub async fn get_user_full(
     let rows: Vec<serde_json::Value> = response.take(0)?;
     Ok(rows.into_iter().next())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::test_db;
+
+    const PASSWORD: &str = "TestPassword123!";
+
+    fn id_of(user: &User) -> String {
+        crate::utility::records::record_id_to_string(&user.id).unwrap()
+    }
+
+    #[tokio::test]
+    async fn signup_creates_active_user_with_hashed_password() {
+        let (db, _dir) = test_db().await;
+
+        let user = signup_user(
+            &db,
+            "alice",
+            Some("alice@example.com"),
+            PASSWORD.to_string(),
+            None,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(user.username, "alice");
+        assert_eq!(user.email.as_deref(), Some("alice@example.com"));
+        assert!(
+            user.password_hash
+                .as_deref()
+                .unwrap_or("")
+                .starts_with("$argon2")
+        );
+        assert!(!user.is_banned && !user.is_deleted);
+    }
+
+    #[tokio::test]
+    async fn signup_enforces_password_boundaries() {
+        let (db, _dir) = test_db().await;
+
+        assert!(
+            signup_user(&db, "u11", None, "a".repeat(11), None)
+                .await
+                .is_err()
+        );
+        assert!(
+            signup_user(&db, "u12", None, "a".repeat(12), None)
+                .await
+                .is_ok()
+        );
+        assert!(
+            signup_user(&db, "u35", None, "a".repeat(35), None)
+                .await
+                .is_ok()
+        );
+        assert!(
+            signup_user(&db, "u36", None, "a".repeat(36), None)
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn signup_rejects_invalid_email() {
+        let (db, _dir) = test_db().await;
+
+        let result = signup_user(
+            &db,
+            "alice",
+            Some("not-an-email"),
+            PASSWORD.to_string(),
+            None,
+        )
+        .await;
+        assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn verify_credentials_roundtrip_right_and_wrong_password() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let user = verify_user_credentials(&db, "alice", PASSWORD.to_string())
+            .await
+            .unwrap();
+        assert_eq!(user.username, "alice");
+
+        let err = verify_user_credentials(&db, "alice", "wrong-password-1".to_string())
+            .await
+            .unwrap_err();
+        assert_eq!(err.0, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn verify_credentials_works_by_email() {
+        let (db, _dir) = test_db().await;
+        signup_user(
+            &db,
+            "alice",
+            Some("alice@example.com"),
+            PASSWORD.to_string(),
+            None,
+        )
+        .await
+        .unwrap();
+
+        let user = verify_user_credentials(&db, "alice@example.com", PASSWORD.to_string())
+            .await
+            .unwrap();
+        assert_eq!(user.username, "alice");
+    }
+
+    #[tokio::test]
+    async fn verify_unknown_user_is_unauthorized() {
+        let (db, _dir) = test_db().await;
+
+        let err = verify_user_credentials(&db, "nobody", PASSWORD.to_string())
+            .await
+            .unwrap_err();
+        assert_eq!(err.0, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn deleted_user_is_inactive_and_cannot_verify() {
+        let (db, _dir) = test_db().await;
+        let user = signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+        let id = id_of(&user);
+
+        assert!(is_user_active(&db, &id).await.unwrap());
+
+        delete_user_by_id(&db, &id).await.unwrap();
+
+        assert!(!is_user_active(&db, &id).await.unwrap());
+        assert!(
+            verify_user_credentials(&db, "alice", PASSWORD.to_string())
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn delete_rejects_missing_and_empty_ids() {
+        let (db, _dir) = test_db().await;
+
+        assert!(delete_user_by_id(&db, "users:doesnotexist").await.is_err());
+        assert!(delete_user_by_id(&db, "").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn update_profile_changes_fields_and_404s_on_missing_user() {
+        let (db, _dir) = test_db().await;
+        let user = signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+        let id = id_of(&user);
+
+        let updated = update_user_profile(
+            &db,
+            &id,
+            Some("new@example.com".to_string()),
+            "alice2".to_string(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(updated.username, "alice2");
+
+        let err = update_user_profile(&db, "doesnotexist", None, "x".to_string())
+            .await
+            .unwrap_err();
+        assert_eq!(err.0, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn make_admin_is_one_shot_only() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        make_admin(&db, "alice").await.unwrap();
+        assert!(make_admin(&db, "alice").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn list_users_returns_all_and_filters() {
+        let (db, _dir) = test_db().await;
+        signup_user(
+            &db,
+            "alice",
+            Some("alice@example.com"),
+            PASSWORD.to_string(),
+            None,
+        )
+        .await
+        .unwrap();
+        signup_user(&db, "bob", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let all = list_users(&db, None).await.unwrap();
+        assert_eq!(all.len(), 2);
+
+        let filtered = list_users(&db, Some("alice")).await.unwrap();
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].username, "alice");
+    }
+
+    #[tokio::test]
+    async fn get_user_full_returns_record_for_valid_id_none_for_malformed() {
+        let (db, _dir) = test_db().await;
+        let user = signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+        let id = id_of(&user);
+
+        let full = get_user_full(&db, &format!("users:{id}")).await.unwrap();
+        assert!(full.is_some());
+
+        assert!(get_user_full(&db, "no-prefix").await.unwrap().is_none());
+    }
+}
