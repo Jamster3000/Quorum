@@ -64,3 +64,34 @@ pub fn create_router(db: DB) -> Router {
         .layer(security_headers)
         .with_state(db)
 }
+
+#[cfg(test)]
+mod router_tests {
+    use super::*;
+    use axum::body::Body;
+    use http::{Request, StatusCode};
+    use surrealdb::engine::local::SurrealKv;
+    use tower::ServiceExt;
+
+    async fn test_router() -> (Router, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = surrealdb::Surreal::new::<SurrealKv>(dir.path().join("test.db"))
+            .await
+            .unwrap();
+
+        db.use_ns("test").use_db("test").await.unwrap();
+        (create_router(db), dir)
+    }
+
+    #[tokio::test]
+    async fn health_route_returns_ok() {
+        let (app, _db_dir) = test_router().await;
+        let request = Request::builder()
+            .uri("/health")
+            .body(Body::empty())
+            .unwrap();
+
+        let response = app.oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+}
