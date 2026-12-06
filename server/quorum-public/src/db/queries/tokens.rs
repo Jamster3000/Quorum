@@ -226,3 +226,126 @@ pub async fn rotate_refresh_token(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::test_db;
+
+    const FAR_FUTURE: i64 = 4_102_444_800; // works out to year 2100
+    const FAR_PAST: i64 = 1_000_000_000;
+
+    #[tokio::test]
+    async fn stored_token_is_active_then_revokable() {
+        let (db, _dir) = test_db().await;
+        store_refresh_token(&db, "user1", "token-a", FAR_FUTURE)
+            .await
+            .unwrap();
+
+        let status = check_refresh_token(&db, "user1", "token-a").await.unwrap();
+        assert_eq!(status, RefreshTokenStatus::Active);
+
+        revoke_refresh_token(&db, "token-a").await.unwrap();
+
+        let status = check_refresh_token(&db, "user1", "token-a").await.unwrap();
+        assert_eq!(status, RefreshTokenStatus::Revoked);
+    }
+
+    #[tokio::test]
+    async fn expired_token_is_invalid() {
+        let (db, _dir) = test_db().await;
+        store_refresh_token(&db, "user1", "token-expired", FAR_PAST)
+            .await
+            .unwrap();
+
+        let status = check_refresh_token(&db, "user1", "token-expired")
+            .await
+            .unwrap();
+        assert_eq!(status, RefreshTokenStatus::Invalid);
+    }
+
+    #[tokio::test]
+    async fn unknown_token_is_invalid() {
+        let (db, _dir) = test_db().await;
+        store_refresh_token(&db, "user1", "token-a", FAR_FUTURE)
+            .await
+            .unwrap();
+
+        let status = check_refresh_token(&db, "user1", "never-stored")
+            .await
+            .unwrap();
+        assert_eq!(status, RefreshTokenStatus::Invalid);
+    }
+
+    #[tokio::test]
+    async fn token_presented_for_wrong_user_is_invalid() {
+        let (db, _dir) = test_db().await;
+        store_refresh_token(&db, "user1", "token-a", FAR_FUTURE)
+            .await
+            .unwrap();
+
+        let status = check_refresh_token(&db, "user2", "token-a").await.unwrap();
+        assert_eq!(status, RefreshTokenStatus::Invalid);
+    }
+
+    #[tokio::test]
+    async fn delete_all_user_tokens_spares_other_users() {
+        let (db, _dir) = test_db().await;
+        store_refresh_token(&db, "user1", "t1", FAR_FUTURE)
+            .await
+            .unwrap();
+        store_refresh_token(&db, "user1", "t2", FAR_FUTURE)
+            .await
+            .unwrap();
+        store_refresh_token(&db, "user2", "t3", FAR_FUTURE)
+            .await
+            .unwrap();
+
+        delete_all_user_tokens(&db, "user1").await.unwrap();
+
+        assert_eq!(
+            check_refresh_token(&db, "user1", "t1").await.unwrap(),
+            RefreshTokenStatus::Invalid
+        );
+        assert_eq!(
+            check_refresh_token(&db, "user1", "t2").await.unwrap(),
+            RefreshTokenStatus::Invalid
+        );
+        assert_eq!(
+            check_refresh_token(&db, "user2", "t3").await.unwrap(),
+            RefreshTokenStatus::Active
+        );
+    }
+
+    #[tokio::test]
+    async fn rotation_revokes_old_and_activates_new() {
+        let (db, _dir) = test_db().await;
+        store_refresh_token(&db, "user1", "old-token", FAR_FUTURE)
+            .await
+            .unwrap();
+
+        rotate_refresh_token(&db, "user1", "old-token", "new-token", FAR_FUTURE)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            check_refresh_token(&db, "user1", "old-token")
+                .await
+                .unwrap(),
+            RefreshTokenStatus::Revoked
+        );
+        assert_eq!(
+            check_refresh_token(&db, "user1", "new-token")
+                .await
+                .unwrap(),
+            RefreshTokenStatus::Active
+        );
+    }
+
+    #[test]
+    fn hash_token_is_deterministic_sha256() {
+        assert_eq!(hash_token("same"), hash_token("same"));
+        assert_ne!(hash_token("same"), hash_token("different"));
+        assert_eq!(hash_token("same").len(), 64);
+    }
+}
