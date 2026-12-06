@@ -3252,7 +3252,6 @@ dependencies = [
  "surrealdb-types",
  "tempfile",
  "tokio",
- "tower",
  "zeroize",
  "zxcvbn",
 ]
