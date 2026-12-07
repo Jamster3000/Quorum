@@ -65,7 +65,7 @@ jobs:
 
       - name: Test
         working-directory: server
-        run: cargo nextest run --test-threads=num-cpus
+        run: cargo nextest run --test-threads=num-cpus --profile test
 
       - name: Doc tests
         working-directory: server
@@ -112,7 +112,7 @@ jobs:
 
       - name: Test
         working-directory: client/src-tauri
-        run: cargo nextest run --test-threads=num-cpus
+        run: cargo nextest run --test-threads=num-cpus --no-tests=pass --profile test
 
       - name: Doc tests
         working-directory: client/src-tauri
