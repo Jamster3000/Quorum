@@ -213,7 +213,6 @@ mod tests {
     #[test]
     fn locked_commands_reject_a_fresh_session() {
         use crate::models::admin::AdminSession;
-        use crate::utility::config::Config;
         use crate::utility::config_schema::default_config_fields;
         use std::sync::{Arc, Mutex};
 
@@ -225,7 +224,6 @@ mod tests {
     #[test]
     fn non_admin_session_is_rejected_until_admin_is_granted() {
         use crate::models::admin::AdminSession;
-        use crate::utility::config::Config;
         use crate::utility::config_schema::default_config_fields;
         use std::sync::{Arc, Mutex};
 
