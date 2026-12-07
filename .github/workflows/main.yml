@@ -58,7 +58,10 @@ jobs:
         working-directory: server
         run: cargo clippy --all-targets --all-features -- -W warnings
 
-      - uses: taiki-e/install-action@nextest
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
 
       - name: Test
         working-directory: server
@@ -102,7 +105,10 @@ jobs:
         working-directory: client/src-tauri
         run: cargo clippy --all-targets --all-features -- -W warnings
 
-      - uses: taiki-e/install-action@nextest
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
 
       - name: Test
         working-directory: client/src-tauri
@@ -165,13 +171,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Fail if any check failed
+      - name: Fail if any check failed or was cancelled
         if: >-
-          needs.changes.result == 'failure' ||
-          needs.server.result == 'failure' ||
-          needs.client-rust.result == 'failure' ||
-          needs.client-ts.result == 'failure' ||
-          needs.dependency-review.result == 'failure'
+          contains(needs.*.result, 'failure') ||
+          contains(needs.*.result, 'cancelled')
         run: exit 1
 
       - run: echo "All required checks passed."
