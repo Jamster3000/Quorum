@@ -803,3 +803,76 @@ pub async fn update_user_profile(
         }),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::{ensure_config, test_db};
+
+    #[test]
+    fn backup_code_pair_has_ten_usable_codes() {
+        let (plain, hashed) = generate_backup_code_pair();
+
+        assert_eq!(plain.len(), 10);
+        assert_eq!(hashed.len(), 10);
+        for (code, hash) in plain.iter().zip(hashed.iter()) {
+            assert!(!code.is_empty());
+            assert_eq!(hash.len(), 64);
+            assert_ne!(code, hash);
+        }
+    }
+
+    #[test]
+    fn backup_codes_are_never_reused_across_calls() {
+        let (plain_a, _) = generate_backup_code_pair();
+        let (plain_b, _) = generate_backup_code_pair();
+
+        for code in &plain_a {
+            assert!(!plain_b.contains(code));
+        }
+    }
+
+    #[tokio::test]
+    async fn issue_tokens_mints_and_stores_a_usable_pair() {
+        ensure_config();
+        let (db, _dir) = test_db().await;
+
+        let tokens = issue_tokens(&db, "user123", "alice").await.unwrap();
+
+        let claims = jwt::verify_token(&tokens.access_token).unwrap();
+        assert_eq!(claims.sub, "user123");
+        assert_eq!(claims.token_type, "access");
+
+        let status =
+            tokens::check_refresh_token(&db, "user123", &tokens::hash_token(&tokens.refresh_token))
+                .await
+                .unwrap();
+        assert_eq!(status, tokens::RefreshTokenStatus::Active);
+
+        let config = Config::get();
+        assert_eq!(tokens.expires_in, config.jwt_access_minutes * 60);
+    }
+
+    #[tokio::test]
+    async fn extract_user_id_returns_the_record_key() {
+        let (db, _dir) = test_db().await;
+        let user = crate::db::queries::auth::signup_user(
+            &db,
+            "alice",
+            None,
+            "TestPassword123!".to_string(),
+            None,
+        )
+        .await
+        .unwrap();
+
+        let id = extract_user_id(&user).unwrap();
+        let stored = crate::db::queries::auth::list_users(&db, None)
+            .await
+            .unwrap()[0]
+            .id
+            .trim_start_matches("users:")
+            .to_string();
+        assert_eq!(id, stored);
+    }
+}
