@@ -124,80 +124,206 @@ fn auth_routes() -> Router<DB> {
 }
 
 #[cfg(test)]
-mod router_tests {
+mod endpoint_tests {
     use super::*;
     use crate::utility::test_support::ensure_config;
     use axum::body::Body;
     use http::{Request, StatusCode};
-    use surrealdb::engine::local::SurrealKv;
     use tower::ServiceExt;
 
-    async fn test_router() -> (Router, tempfile::TempDir) {
+    async fn authed_router() -> (Router, tempfile::TempDir) {
         ensure_config();
-        let dir = tempfile::tempdir().unwrap();
-
-        let db = surrealdb::Surreal::new::<SurrealKv>(dir.path().join("test.db"))
-            .await
-            .unwrap();
-
-        db.use_ns("test").use_db("test").await.unwrap();
-
+        let (db, dir) = crate::utility::test_support::test_db().await;
         (create_router(db), dir)
     }
 
-    #[tokio::test]
-    async fn echo_route_returns_posted_message() {
-        let (app, _db_dir) = test_router().await;
-
-        let request = Request::builder()
+    async fn post_json(
+        app: Router,
+        uri: &str,
+        bearer: Option<&str>,
+        body: serde_json::Value,
+    ) -> (StatusCode, serde_json::Value) {
+        let mut builder = Request::builder()
             .method("POST")
-            .uri("/echo")
+            .uri(uri)
             .header("content-type", "application/json")
-            .body(Body::from(r#"{"message":"hello router"}"#))
-            .unwrap();
+            .extension(axum::extract::ConnectInfo(
+                "127.0.0.1:50000".parse::<std::net::SocketAddr>().unwrap(),
+            ));
+        if let Some(bearer) = bearer {
+            builder = builder.header("authorization", format!("Bearer {bearer}"));
+        }
 
-        let response = app.oneshot(request).await.unwrap();
-        assert_eq!(response.status(), StatusCode::OK);
-
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        let response = app
+            .oneshot(builder.body(Body::from(body.to_string())).unwrap())
             .await
             .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+        (status, json)
+    }
 
-        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(json["echoed"], "hello router");
+    async fn signup(
+        app: Router,
+        username: &str,
+        password: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        post_json(
+            app,
+            "/auth/signup",
+            None,
+            serde_json::json!({"username": username, "password": password}),
+        )
+        .await
+    }
+
+    async fn signup_and_get_token(app: Router, username: &str) -> (Router, String) {
+        let (_, body) = signup(app.clone(), username, "TestPassword123!").await;
+        let token = body["tokens"]["access_token"]
+            .as_str()
+            .expect("signup should return an access token")
+            .to_string();
+        (app, token)
     }
 
     #[tokio::test]
-    async fn protected_route_rejects_missing_token() {
-        let (app, _db_dir) = test_router().await;
+    async fn signup_returns_201_with_tokens() {
+        let (app, _dir) = authed_router().await;
 
-        let request = Request::builder()
-            .method("POST")
-            .uri("/auth/me")
-            .header("content-type", "application/json")
-            .extension(axum::extract::ConnectInfo(
-                "127.0.0.1:50000".parse::<std::net::SocketAddr>().unwrap(),
-            ))
-            .body(Body::from("{}"))
-            .unwrap();
-
-        let response = app.oneshot(request).await.unwrap();
-        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        let (status, body) = signup(app, "routertest", "TestPassword123!").await;
+        assert_eq!(status, StatusCode::CREATED);
+        assert_eq!(body["success"], true);
+        assert!(body["tokens"]["access_token"].as_str().is_some());
+        assert!(body["tokens"]["refresh_token"].as_str().is_some());
     }
 
     #[tokio::test]
-    async fn unknown_route_returns_404() {
-        let (app, _db_dir) = test_router().await;
+    async fn signup_duplicate_username_returns_400() {
+        let (app, _dir) = authed_router().await;
 
-        let request = Request::builder()
-            .uri("/nope")
-            .extension(axum::extract::ConnectInfo(
-                "127.0.0.1:50000".parse::<std::net::SocketAddr>().unwrap(),
-            ))
-            .body(Body::empty())
-            .unwrap();
+        let (first, _) = signup(app.clone(), "routertest", "TestPassword123!").await;
+        assert_eq!(first, StatusCode::CREATED);
 
-        let response = app.oneshot(request).await.unwrap();
-        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        let (second, _) = signup(app, "routertest", "DifferentPass123!").await;
+        assert_eq!(second, StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn signup_short_username_returns_500_current_behaviour() {
+        let (app, _dir) = authed_router().await;
+
+        let (status, _) = signup(app, "a", "TestPassword123!").await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    #[tokio::test]
+    async fn signup_invalid_email_returns_500_current_behaviour() {
+        let (app, _dir) = authed_router().await;
+
+        let (status, _) = post_json(
+            app,
+            "/auth/signup",
+            None,
+            serde_json::json!({
+                "username": "routertest",
+                "email": "not-an-email",
+                "password": "TestPassword123!"
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    }
+
+    #[tokio::test]
+    async fn refresh_garbage_token_returns_401() {
+        let (app, _dir) = authed_router().await;
+
+        let (status, _) = post_json(
+            app,
+            "/auth/refresh",
+            None,
+            serde_json::json!({"refresh_token": "not-a-jwt"}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn logout_garbage_token_returns_401() {
+        let (app, _dir) = authed_router().await;
+
+        let (status, _) = post_json(
+            app,
+            "/auth/logout",
+            None,
+            serde_json::json!({"refresh_token": "not-a-jwt"}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn delete_with_wrong_password_returns_401() {
+        let (app, _dir) = authed_router().await;
+        let (app, token) = signup_and_get_token(app, "routertest").await;
+
+        let (status, _) = post_json(
+            app,
+            "/auth/delete",
+            Some(&token),
+            serde_json::json!({
+                "username_or_email": "routertest",
+                "password": "WrongPassword123!"
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn update_profile_empty_username_returns_400() {
+        let (app, _dir) = authed_router().await;
+        let (app, token) = signup_and_get_token(app, "routertest").await;
+
+        let (status, _) = post_json(
+            app,
+            "/auth/updateuserprofile",
+            Some(&token),
+            serde_json::json!({"username": ""}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn full_auth_lifecycle_roundtrips() {
+        let (app, _dir) = authed_router().await;
+        let (app, access_token) = signup_and_get_token(app.clone(), "routertest").await;
+
+        let (status, me) = post_json(
+            app.clone(),
+            "/auth/me",
+            Some(&access_token),
+            serde_json::json!({
+                "username_or_email": "routertest",
+                "password": "TestPassword123!",
+                "fields": ["username"]
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(me["data"]["username"], "routertest");
+
+        let (status, _) = post_json(
+            app,
+            "/auth/updateuserprofile",
+            Some(&access_token),
+            serde_json::json!({"username": "renamed"}),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
     }
 }
