@@ -154,7 +154,7 @@ pub fn save_encrypted_config(config: &SerializableConfig, passphrase: &str) -> R
     let checksum = hex::encode(hasher.finalize());
 
     // Ensure backup directory exists
-    std::fs::create_dir_all("backups")
+    fs::create_dir_all("backups")
         .map_err(|e| format!("Failed to create backups directory: {}", e))?;
 
     // Write backup secrets file
@@ -449,9 +449,8 @@ pub fn validate_passphrase(passphrase: &str) -> Result<(), String> {
 mod test {
     use super::*;
     use crate::utility::config_schema::default_config_fields;
-    use std::sync::{Mutex, OnceLock};
+    use crate::utility::test_support::cwd_lock;
 
-    static CWD_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
     struct CwdGuard(std::path::PathBuf);
 
     impl Drop for CwdGuard {
@@ -462,7 +461,7 @@ mod test {
 
     #[test]
     fn save_then_load_roundtrips_and_wrong_passphrase_fails() {
-        let _lock = CWD_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap();
+        let _lock = cwd_lock().lock().unwrap();
         let dir = tempfile::tempdir().unwrap();
         let _guard = CwdGuard(std::env::current_dir().unwrap());
         std::env::set_current_dir(dir.path()).unwrap();
@@ -480,7 +479,7 @@ mod test {
 
     #[test]
     fn corrupted_primary_falls_back_to_backup() {
-        let _lock = CWD_LOCK.get_or_init(|| Mutex::new(())).lock().unwrap();
+        let _lock = cwd_lock().lock().unwrap();
         let dir = tempfile::tempdir().unwrap();
         let _guard = CwdGuard(std::env::current_dir().unwrap());
         std::env::set_current_dir(dir.path()).unwrap();

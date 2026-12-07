@@ -856,20 +856,12 @@ mod tests {
     #[tokio::test]
     async fn extract_user_id_returns_the_record_key() {
         let (db, _dir) = test_db().await;
-        let user = crate::db::queries::auth::signup_user(
-            &db,
-            "alice",
-            None,
-            "TestPassword123!".to_string(),
-            None,
-        )
-        .await
-        .unwrap();
+        let user = auth::signup_user(&db, "alice", None, "TestPassword123!".to_string(), None)
+            .await
+            .unwrap();
 
         let id = extract_user_id(&user).unwrap();
-        let stored = crate::db::queries::auth::list_users(&db, None)
-            .await
-            .unwrap()[0]
+        let stored = auth::list_users(&db, None).await.unwrap()[0]
             .id
             .trim_start_matches("users:")
             .to_string();

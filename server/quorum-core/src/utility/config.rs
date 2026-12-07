@@ -258,3 +258,56 @@ impl Config {
 pub use crate::utility::config_schema::{
     CONFIG_SCHEMA, ConfigFieldMeta, config_sections, default_config_fields, field_names,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::config_schema::default_config_fields;
+    use crate::utility::test_support::cwd_lock;
+
+    struct CwdGuard(std::path::PathBuf);
+
+    impl Drop for CwdGuard {
+        fn drop(&mut self) {
+            std::env::set_current_dir(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn update_rejects_unknown_keys() {
+        let _lock = cwd_lock().lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _guard = CwdGuard(std::env::current_dir().unwrap());
+        std::env::set_current_dir(dir.path()).unwrap();
+
+        Config::init_with_fields(default_config_fields());
+
+        let err = Config::update("not_a_real_key", "1").unwrap_err();
+        assert!(err.to_string().contains("Unknown config key"));
+    }
+
+    #[test]
+    fn update_applies_and_persists_a_known_key() {
+        let _lock = cwd_lock().lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _guard = CwdGuard(std::env::current_dir().unwrap());
+        std::env::set_current_dir(dir.path()).unwrap();
+
+        Config::init_with_fields(default_config_fields());
+
+        Config::update("session_timeout_mins", "45").unwrap();
+        assert_eq!(Config::get().session_timeout_mins, 45);
+    }
+
+    #[test]
+    fn update_rejects_values_that_fail_validation() {
+        let _lock = cwd_lock().lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _guard = CwdGuard(std::env::current_dir().unwrap());
+        std::env::set_current_dir(dir.path()).unwrap();
+
+        Config::init_with_fields(default_config_fields());
+
+        assert!(Config::update("server_port", "not-a-number").is_err());
+    }
+}

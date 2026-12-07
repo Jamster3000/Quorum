@@ -42,3 +42,20 @@ impl AuditEvent {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn for_user_sets_log_type_and_target() {
+        let event = AuditEvent::for_user("auth", "alice".to_string());
+
+        assert_eq!(event.log_type, "auth");
+        assert_eq!(event.user_id, Some("alice".to_string()));
+        assert_eq!(event.action, None);
+        assert_eq!(event.target_type_table, Some("users".to_string()));
+        assert_eq!(event.new_value, None);
+        assert_eq!(event.old_value, None);
+    }
+}
