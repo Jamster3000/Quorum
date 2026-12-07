@@ -58,9 +58,15 @@ jobs:
         working-directory: server
         run: cargo clippy --all-targets --all-features -- -W warnings
 
+      - uses: taiki-e/install-action@nextest
+
       - name: Test
         working-directory: server
-        run: cargo test
+        run: cargo nextest run --test-threads=num-cpus
+
+      - name: Doc tests
+        working-directory: server
+        run: cargo test --doc
 
   client-rust:
     needs: changes
@@ -96,9 +102,15 @@ jobs:
         working-directory: client/src-tauri
         run: cargo clippy --all-targets --all-features -- -W warnings
 
+      - uses: taiki-e/install-action@nextest
+
       - name: Test
         working-directory: client/src-tauri
-        run: cargo test
+        run: cargo nextest run --test-threads=num-cpus
+
+      - name: Doc tests
+        working-directory: client/src-tauri
+        run: cargo test --doc
 
   client-ts:
     needs: changes
