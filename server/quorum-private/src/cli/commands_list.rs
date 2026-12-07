@@ -65,3 +65,37 @@ pub static PRIVATE_COMMANDS: &[CommandDef] = &[
         db_delete
     ),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use quorum_core::cli::commands_list::CORE_COMMANDS;
+
+    #[test]
+    fn every_private_command_has_complete_metadata() {
+        for cmd in PRIVATE_COMMANDS {
+            assert!(!cmd.name.is_empty(), "command with empty name");
+            assert!(!cmd.summary.is_empty(), "{}: empty summary", cmd.name);
+            assert!(
+                !cmd.description.is_empty(),
+                "{}: empty description",
+                cmd.name
+            );
+            assert!(!cmd.usage.is_empty(), "{}: empty usage", cmd.name);
+        }
+    }
+
+    #[test]
+    fn private_command_names_are_unique_and_do_not_shadow_core_commands() {
+        let private_count = PRIVATE_COMMANDS.len();
+        let mut names: Vec<&str> = PRIVATE_COMMANDS.iter().map(|c| c.name).collect();
+        names.extend(CORE_COMMANDS.iter().map(|c| c.name));
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(
+            names.len(),
+            private_count + CORE_COMMANDS.len(),
+            "duplicate command names across the two tables: {names:?}"
+        );
+    }
+}

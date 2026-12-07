@@ -242,3 +242,28 @@ fn format_default(default_str: &str) -> String {
         .trim_matches('"')
         .to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_values_keep_only_a_four_char_prefix() {
+        let masked = mask("super-secret-passphrase");
+        assert!(masked.starts_with("supe"));
+        assert!(masked.ends_with("..."));
+        assert!(!masked.contains("secret"));
+    }
+
+    #[test]
+    fn short_values_are_fully_masked() {
+        assert!(!mask("abc").contains("abc"));
+    }
+
+    #[test]
+    fn schema_default_strings_are_cleaned_for_display() {
+        assert_eq!(format_default("\"127.0.0.1\".to_string()"), "127.0.0.1");
+        assert_eq!(format_default("\"hello\""), "hello");
+        assert_eq!(format_default("true"), "true");
+    }
+}

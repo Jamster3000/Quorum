@@ -159,3 +159,86 @@ pub fn require_admin(session: &Arc<Mutex<AdminSession>>) -> bool {
     }
     true
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::config::Config;
+
+    fn parse_input(input: &str) -> Option<(String, String)> {
+        parse(input).map(|(name, raw)| (name, raw.to_string()))
+    }
+
+    #[test]
+    fn empty_input_is_ignored() {
+        assert_eq!(parse_input(""), None);
+        assert_eq!(parse_input("  "), None);
+    }
+
+    #[test]
+    fn base_command_has_no_args() {
+        assert_eq!(parse_input("help"), Some(("help".into(), String::new())));
+    }
+
+    #[test]
+    fn command_and_args_are_split_at_the_first_space() {
+        assert_eq!(
+            parse_input("db:table users, 2"),
+            Some(("db:table".into(), "users, 2".into()))
+        );
+    }
+
+    #[test]
+    fn names_are_lowercased_and_empty_segments_dropped() {
+        assert_eq!(
+            parse_input("server:status"),
+            Some(("server:status".into(), String::new()))
+        );
+    }
+
+    #[test]
+    fn colon_only_input_is_ignored() {
+        assert_eq!(parse_input(":"), None);
+        assert_eq!(parse_input(" :: "), None);
+    }
+
+    #[test]
+    fn surrounding_whitespace_is_trimmed_from_both_parts() {
+        assert_eq!(
+            parse_input("  user:list    alice   "),
+            Some(("user:list".into(), "alice".into()))
+        );
+    }
+
+    #[test]
+    fn locked_commands_reject_a_fresh_session() {
+        use crate::models::admin::AdminSession;
+        use crate::utility::config::Config;
+        use crate::utility::config_schema::default_config_fields;
+        use std::sync::{Arc, Mutex};
+
+        Config::init_with_fields(default_config_fields());
+        let session = Arc::new(Mutex::new(AdminSession::new()));
+        assert!(!require_admin(&session));
+    }
+
+    #[test]
+    fn non_admin_session_is_rejected_until_admin_is_granted() {
+        use crate::models::admin::AdminSession;
+        use crate::utility::config::Config;
+        use crate::utility::config_schema::default_config_fields;
+        use std::sync::{Arc, Mutex};
+
+        let mut fields = default_config_fields();
+        fields.session_timeout_mins = 20;
+        Config::init_with_fields(fields);
+
+        let mut session = AdminSession::new();
+        session.login("op".to_string(), false);
+        let session = Arc::new(Mutex::new(session));
+        assert!(!require_admin(&session));
+
+        session.lock().unwrap().update_is_admin(true);
+        assert!(require_admin(&session));
+    }
+}

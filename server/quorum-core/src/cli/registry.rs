@@ -143,3 +143,27 @@ fn unknown(raw: &str) {
         "- type `help` to see available commands.".dimmed()
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::commands_list::CORE_COMMANDS;
+
+    fn as_refs(cmds: &'static [CommandDef]) -> Vec<&'static CommandDef> {
+        cmds.iter().collect()
+    }
+
+    #[test]
+    fn known_commands_are_found() {
+        let commands = as_refs(CORE_COMMANDS);
+        assert_eq!(find(&commands, "help").unwrap().name, "help");
+        assert_eq!(find(&commands, "db:table").unwrap().name, "db:table");
+    }
+
+    #[test]
+    fn unknown_commands_are_not_found() {
+        let commands = as_refs(CORE_COMMANDS);
+        assert!(find(&commands, "nope").is_none());
+        assert!(find(&commands, "").is_none());
+    }
+}

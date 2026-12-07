@@ -52,3 +52,17 @@ pub async fn update_database(ctx: CmdCtx) {
         );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::test_db;
+
+    #[tokio::test]
+    async fn reinitialize_schema_succeeds_and_is_idempotent() {
+        let (db, _dir) = test_db().await;
+
+        assert!(reinitialize_schema(&db).await.is_ok());
+        assert!(reinitialize_schema(&db).await.is_ok());
+    }
+}
