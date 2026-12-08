@@ -4,7 +4,7 @@
 <a href=#4 id=4 data-nosnippet>4</a>//! command registry; the table below registers the commands that only the
 <a href=#5 id=5 data-nosnippet>5</a>//! public server has.
 <a href=#6 id=6 data-nosnippet>6</a>
-<a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">use </span><span class="kw">super</span>::commands::{server, test, user};
+<a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">use </span><span class="kw">super</span>::commands::{server, user};
 <a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>quorum_core::cli::commands::db;
 <a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span>quorum_core::cli::commands::server::login;
 <a href=#10 id=10 data-nosnippet>10</a><span class="kw">use </span>quorum_core::cli::registry::CommandDef;
@@ -108,15 +108,39 @@
 <a href=#108 id=108 data-nosnippet>108</a>        <span class="kw-2">&amp;</span>[(<span class="string">"id"</span>, <span class="string">"The ID of the user to delete"</span>)],
 <a href=#109 id=109 data-nosnippet>109</a>        user::delete
 <a href=#110 id=110 data-nosnippet>110</a>    ),
-<a href=#111 id=111 data-nosnippet>111</a>    <span class="macro">quorum_core::cmd!</span>(
-<a href=#112 id=112 data-nosnippet>112</a>        <span class="string">"test:run"</span>,
-<a href=#113 id=113 data-nosnippet>113</a>        <span class="string">"Runs functional tests on the server."</span>,
-<a href=#114 id=114 data-nosnippet>114</a>        <span class="string">"Executes a suite of functional tests to verify that the server is operating correctly. This is only available if testing mode is enabled."</span>,
-<a href=#115 id=115 data-nosnippet>115</a>        <span class="string">"test:run"</span>,
-<a href=#116 id=116 data-nosnippet>116</a>        <span class="bool-val">false</span>,
-<a href=#117 id=117 data-nosnippet>117</a>        <span class="bool-val">false</span>,
-<a href=#118 id=118 data-nosnippet>118</a>        <span class="kw-2">&amp;</span>[],
-<a href=#119 id=119 data-nosnippet>119</a>        test::run
-<a href=#120 id=120 data-nosnippet>120</a>    ),
-<a href=#121 id=121 data-nosnippet>121</a>];
+<a href=#111 id=111 data-nosnippet>111</a>];
+<a href=#112 id=112 data-nosnippet>112</a>
+<a href=#113 id=113 data-nosnippet>113</a><span class="attr">#[cfg(test)]
+<a href=#114 id=114 data-nosnippet>114</a></span><span class="kw">mod </span>tests {
+<a href=#115 id=115 data-nosnippet>115</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">use </span>quorum_core::cli::commands_list::CORE_COMMANDS;
+<a href=#117 id=117 data-nosnippet>117</a>
+<a href=#118 id=118 data-nosnippet>118</a>    <span class="attr">#[test]
+<a href=#119 id=119 data-nosnippet>119</a>    </span><span class="kw">fn </span>every_public_command_has_complete_metadata() {
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="kw">for </span>cmd <span class="kw">in </span>PUBLIC_COMMANDS {
+<a href=#121 id=121 data-nosnippet>121</a>            <span class="macro">assert!</span>(!cmd.name.is_empty(), <span class="string">"command with empty name"</span>);
+<a href=#122 id=122 data-nosnippet>122</a>            <span class="macro">assert!</span>(!cmd.summary.is_empty(), <span class="string">"{}: empty summary"</span>, cmd.name);
+<a href=#123 id=123 data-nosnippet>123</a>            <span class="macro">assert!</span>(
+<a href=#124 id=124 data-nosnippet>124</a>                !cmd.description.is_empty(),
+<a href=#125 id=125 data-nosnippet>125</a>                <span class="string">"{}: empty description"</span>,
+<a href=#126 id=126 data-nosnippet>126</a>                cmd.name
+<a href=#127 id=127 data-nosnippet>127</a>            );
+<a href=#128 id=128 data-nosnippet>128</a>            <span class="macro">assert!</span>(!cmd.usage.is_empty(), <span class="string">"{}: empty usage"</span>, cmd.name);
+<a href=#129 id=129 data-nosnippet>129</a>        }
+<a href=#130 id=130 data-nosnippet>130</a>    }
+<a href=#131 id=131 data-nosnippet>131</a>
+<a href=#132 id=132 data-nosnippet>132</a>    <span class="attr">#[test]
+<a href=#133 id=133 data-nosnippet>133</a>    </span><span class="kw">fn </span>public_command_names_are_unique_and_do_not_shadow_core_commands() {
+<a href=#134 id=134 data-nosnippet>134</a>        <span class="kw">let </span>public_count = PUBLIC_COMMANDS.len();
+<a href=#135 id=135 data-nosnippet>135</a>        <span class="kw">let </span><span class="kw-2">mut </span>names: Vec&lt;<span class="kw-2">&amp;</span>str&gt; = PUBLIC_COMMANDS.iter().map(|c| c.name).collect();
+<a href=#136 id=136 data-nosnippet>136</a>        names.extend(CORE_COMMANDS.iter().map(|c| c.name));
+<a href=#137 id=137 data-nosnippet>137</a>        names.sort_unstable();
+<a href=#138 id=138 data-nosnippet>138</a>        names.dedup();
+<a href=#139 id=139 data-nosnippet>139</a>        <span class="macro">assert_eq!</span>(
+<a href=#140 id=140 data-nosnippet>140</a>            names.len(),
+<a href=#141 id=141 data-nosnippet>141</a>            public_count + CORE_COMMANDS.len(),
+<a href=#142 id=142 data-nosnippet>142</a>            <span class="string">"duplicate command names across the two tables: {names:?}"
+<a href=#143 id=143 data-nosnippet>143</a>        </span>);
+<a href=#144 id=144 data-nosnippet>144</a>    }
+<a href=#145 id=145 data-nosnippet>145</a>}
 </code></pre></div></section></main></body></html>

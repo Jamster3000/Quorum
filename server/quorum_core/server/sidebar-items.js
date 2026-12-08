@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["bootstrap","init_schema","run_server","wait_for_listener"],"struct":["ServerOptions"],"type":["RouterBuilder","TestSuite"]};
+window.SIDEBAR_ITEMS = {"fn":["bootstrap","init_schema","run_server","wait_for_listener"],"struct":["ServerOptions"],"type":["RouterBuilder"]};
