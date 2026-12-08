@@ -107,3 +107,44 @@ impl AdminSession {
         self.username = None;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::config::Config;
+    use crate::utility::config_schema::default_config_fields;
+
+    #[test]
+    fn fresh_login_is_valid() {
+        let _lock = crate::utility::test_support::config_lock();
+
+        let mut fields = default_config_fields();
+        fields.session_timeout_mins = 20;
+        Config::init_with_fields(fields);
+
+        let mut session = AdminSession::new();
+        session.login("alice".to_string(), true);
+        assert!(session.is_valid());
+    }
+
+    #[test]
+    fn logged_out_session_is_valid() {
+        let _lock = crate::utility::test_support::config_lock();
+
+        Config::init_with_fields(default_config_fields());
+        assert!(!AdminSession::new().is_valid());
+    }
+
+    #[test]
+    fn zero_timeout_means_immediately_expired() {
+        let _lock = crate::utility::test_support::config_lock();
+
+        let mut fields = default_config_fields();
+        fields.session_timeout_mins = 0;
+        Config::init_with_fields(fields);
+
+        let mut session = AdminSession::new();
+        session.login("alice".to_string(), true);
+        assert!(!session.is_valid());
+    }
+}

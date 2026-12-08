@@ -165,3 +165,26 @@ pub async fn table(ctx: CmdCtx) {
 pub async fn db_delete(ctx: CmdCtx) {
     confirm_and_delete(&ctx.shutdown_tx).await;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bytes_below_a_kb_stay_in_bytes() {
+        assert_eq!(format_size(0), "0 B");
+        assert_eq!(format_size(512), "512 B");
+    }
+
+    #[test]
+    fn kilobytes_use_two_decimals() {
+        assert_eq!(format_size(1024), "1.00 KB");
+        assert_eq!(format_size(1536), "1.50 KB");
+    }
+
+    #[test]
+    fn megabytes_use_two_decimals() {
+        assert_eq!(format_size(1_048_576), "1.00 MB");
+        assert_eq!(format_size(2_621_440), "2.50 MB");
+    }
+}

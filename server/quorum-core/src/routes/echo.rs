@@ -45,3 +45,18 @@ pub async fn echo(Json(payload): Json<EchoRequest>) -> Json<EchoResponse> {
         echoed: payload.message,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::Json;
+
+    #[tokio::test]
+    async fn echoes_the_message_back() {
+        let response = echo(Json(EchoRequest {
+            message: "hi".into(),
+        }))
+        .await;
+        assert_eq!(response.echoed, "hi");
+    }
+}

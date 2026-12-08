@@ -25,6 +25,7 @@ pub struct DbStats {
 }
 
 /// One page of records from a table, plus pagination metadata.
+#[derive(Debug)]
 pub struct TableRecords {
     pub records: Vec<serde_json::Value>,
     pub total: usize,
@@ -214,4 +215,51 @@ pub async fn get_table(
         total_pages,
         size_bytes,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::test_db;
+
+    #[tokio::test]
+    async fn get_stats_lists_created_tables() {
+        let (db, _dir) = test_db().await;
+        db.query("CREATE users SET username = 'user0', password_hash = 'x'")
+            .await
+            .unwrap()
+            .check()
+            .unwrap();
+
+        let stats = get_stats(&db).await.unwrap();
+        assert!(stats.tables.iter().any(|t| t.name == "users"));
+        assert!(stats.total_rows >= 1);
+    }
+
+    #[tokio::test]
+    async fn get_table_counts_and_paginates() {
+        let (db, _dir) = test_db().await;
+        for i in 0..3 {
+            db.query(format!(
+                "CREATE users SET username = 'user{i}', password_hash = 'x'"
+            ))
+            .await
+            .unwrap()
+            .check()
+            .unwrap();
+        }
+
+        let page = get_table(&db, "users", 1).await.unwrap();
+        assert_eq!(page.total, 3);
+        assert_eq!(page.records.len(), 3);
+        assert_eq!(page.page, 1);
+    }
+
+    #[tokio::test]
+    async fn get_table_rejects_missing_table() {
+        let (db, _dir) = test_db().await;
+
+        let err = get_table(&db, "does_not_exist", 1).await.unwrap_err();
+        assert!(err.to_string().contains("does not exist"));
+    }
 }

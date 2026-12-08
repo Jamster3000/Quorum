@@ -32,7 +32,8 @@ pub async fn require_access_token(request: Request, next: Next) -> Response {
         .get(AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
-        .and_then(|token| jwt::verify_token(token).ok());
+        .and_then(|token| jwt::verify_token(token).ok())
+        .and_then(|claims| (claims.token_type == "access").then_some(claims));
 
     match claims {
         Some(claims) => {
@@ -94,5 +95,86 @@ where
             .cloned()
             .map(AuthUser)
             .ok_or_else(auth_error)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::jwt;
+    use crate::utility::test_support::ensure_config;
+    use axum::Router;
+    use axum::body::Body;
+    use axum::routing::get;
+    use tower::ServiceExt;
+
+    async fn protected(auth: AuthUser) -> String {
+        auth.0.sub
+    }
+
+    fn test_app() -> Router {
+        Router::new()
+            .route("/protected", get(protected))
+            .layer(axum::middleware::from_fn(require_access_token))
+    }
+
+    async fn send(app: Router, token: Option<&str>) -> StatusCode {
+        let mut builder = Request::builder().uri("/protected");
+        if let Some(token) = token {
+            builder = builder.header(AUTHORIZATION, format!("Bearer {token}"));
+        }
+        let response = app
+            .oneshot(builder.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        response.status()
+    }
+
+    #[tokio::test]
+    async fn missing_token_is_rejected() {
+        ensure_config();
+        assert_eq!(send(test_app(), None).await, StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn malformed_token_is_rejected() {
+        ensure_config();
+        assert_eq!(
+            send(test_app(), Some("not-a-jwt")).await,
+            StatusCode::UNAUTHORIZED
+        );
+    }
+
+    #[tokio::test]
+    async fn valid_access_token_passes_and_carries_the_claims() {
+        ensure_config();
+        let token = jwt::generate_access_token("user123", "alice").unwrap();
+
+        let response = test_app()
+            .oneshot(
+                Request::builder()
+                    .uri("/protected")
+                    .header(AUTHORIZATION, format!("Bearer {token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        assert_eq!(&body[..], b"user123");
+    }
+
+    #[tokio::test]
+    async fn refresh_token_is_rejected_by_the_access_gate() {
+        ensure_config();
+        let token = jwt::generate_refresh_token("user123", "alice").unwrap();
+        assert_eq!(
+            send(test_app(), Some(&token)).await,
+            StatusCode::UNAUTHORIZED
+        );
     }
 }

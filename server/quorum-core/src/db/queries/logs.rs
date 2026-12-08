@@ -147,3 +147,45 @@ pub async fn get_audit_logs(
 
     Ok(entries)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::queries::audit_logs::log_audit_event;
+    use crate::db::queries::server_logs::log_startup;
+    use crate::models::audit_logs::AuditEvent;
+    use crate::utility::test_support::test_db;
+
+    #[tokio::test]
+    async fn empty_database_returns_no_logs() {
+        let (db, _dir) = test_db().await;
+
+        assert!(get_server_logs(&db, None).await.unwrap().is_empty());
+        assert!(get_audit_logs(&db, None).await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn audit_event_roundtrips_through_the_reader() {
+        let (db, _dir) = test_db().await;
+
+        log_audit_event(&db, AuditEvent::for_user("auth", "alice".to_string()))
+            .await
+            .unwrap();
+
+        let logs = get_audit_logs(&db, None).await.unwrap();
+        assert_eq!(logs.len(), 1);
+        assert_eq!(logs[0].log_type, "auth");
+        assert_eq!(logs[0].user_id.as_deref(), Some("users:alice"));
+    }
+
+    #[tokio::test]
+    async fn server_logs_reader_only_shows_server_events() {
+        let (db, _dir) = test_db().await;
+        log_startup(&db, 50).await.unwrap();
+
+        let server = get_server_logs(&db, None).await.unwrap();
+        let audit = get_audit_logs(&db, None).await.unwrap();
+        assert_eq!(server.len(), 1);
+        assert_eq!(audit.len(), 0);
+    }
+}

@@ -48,3 +48,14 @@ pub async fn health() -> Json<HealthResponse> {
         critical: None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn health_reports_ok() {
+        let response = health().await;
+        assert_eq!(response.0.status, "ok");
+    }
+}

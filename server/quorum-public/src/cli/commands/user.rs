@@ -377,3 +377,121 @@ fn date_field(record: &serde_json::Value, key: &str) -> String {
 fn short_date(value: &str) -> String {
     value.split('T').next().unwrap_or(value).to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::queries::auth::signup_user;
+    use crate::utility::test_support::test_db;
+
+    const PASSWORD: &str = "TestPassword123!";
+
+    async fn stored_ids(db: &DB) -> Vec<String> {
+        list_users(db, None)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|u| u.id)
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn exact_username_resolves() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let id = resolve_user_id(&db, "alice").await.unwrap();
+        assert!(
+            stored_ids(&db)
+                .await
+                .iter()
+                .any(|stored| stored.trim_start_matches("users:") == id)
+        );
+    }
+
+    #[tokio::test]
+    async fn username_matching_is_case_insensitive() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let id = resolve_user_id(&db, "ALICE").await.unwrap();
+        assert_eq!(id, resolve_user_id(&db, "alice").await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn email_resolves() {
+        let (db, _dir) = test_db().await;
+        signup_user(
+            &db,
+            "alice",
+            Some("alice@example.com"),
+            PASSWORD.to_string(),
+            None,
+        )
+        .await
+        .unwrap();
+
+        let id = resolve_user_id(&db, "alice@example.com").await.unwrap();
+        assert_eq!(id, resolve_user_id(&db, "alice").await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn id_resolves_with_or_without_prefix() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let stored = stored_ids(&db).await.remove(0);
+        let bare = stored.trim_start_matches("users:").to_string();
+
+        assert_eq!(resolve_user_id(&db, &stored).await.unwrap(), bare);
+        assert_eq!(resolve_user_id(&db, &bare).await.unwrap(), bare);
+    }
+
+    #[tokio::test]
+    async fn unknown_term_errors() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "alice", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let err = resolve_user_id(&db, "nobody").await.unwrap_err();
+        assert!(err.to_string().contains("No users found"));
+    }
+
+    #[tokio::test]
+    async fn ambiguous_substring_errors_instead_of_guessing() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "charlie", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+        signup_user(&db, "charlotte", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let err = resolve_user_id(&db, "charl").await.unwrap_err();
+        assert!(err.to_string().contains("2 users match"));
+    }
+
+    #[tokio::test]
+    async fn unambiguous_substring_falls_back_to_a_match() {
+        let (db, _dir) = test_db().await;
+        signup_user(&db, "charlie", None, PASSWORD.to_string(), None)
+            .await
+            .unwrap();
+
+        let id = resolve_user_id(&db, "charl").await.unwrap();
+        assert_eq!(id, resolve_user_id(&db, "charlie").await.unwrap());
+    }
+
+    #[test]
+    fn short_date_keeps_only_the_date_part() {
+        assert_eq!(short_date("2025-01-02T10:20:30Z"), "2025-01-02");
+        assert_eq!(short_date("2025-01-02"), "2025-01-02");
+    }
+}

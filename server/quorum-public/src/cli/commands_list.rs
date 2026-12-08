@@ -4,7 +4,7 @@
 //! command registry; the table below registers the commands that only the
 //! public server has.
 
-use super::commands::{server, test, user};
+use super::commands::{server, user};
 use quorum_core::cli::commands::db;
 use quorum_core::cli::commands::server::login;
 use quorum_core::cli::registry::CommandDef;
@@ -108,14 +108,38 @@ pub static PUBLIC_COMMANDS: &[CommandDef] = &[
         &[("id", "The ID of the user to delete")],
         user::delete
     ),
-    quorum_core::cmd!(
-        "test:run",
-        "Runs functional tests on the server.",
-        "Executes a suite of functional tests to verify that the server is operating correctly. This is only available if testing mode is enabled.",
-        "test:run",
-        false,
-        false,
-        &[],
-        test::run
-    ),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use quorum_core::cli::commands_list::CORE_COMMANDS;
+
+    #[test]
+    fn every_public_command_has_complete_metadata() {
+        for cmd in PUBLIC_COMMANDS {
+            assert!(!cmd.name.is_empty(), "command with empty name");
+            assert!(!cmd.summary.is_empty(), "{}: empty summary", cmd.name);
+            assert!(
+                !cmd.description.is_empty(),
+                "{}: empty description",
+                cmd.name
+            );
+            assert!(!cmd.usage.is_empty(), "{}: empty usage", cmd.name);
+        }
+    }
+
+    #[test]
+    fn public_command_names_are_unique_and_do_not_shadow_core_commands() {
+        let public_count = PUBLIC_COMMANDS.len();
+        let mut names: Vec<&str> = PUBLIC_COMMANDS.iter().map(|c| c.name).collect();
+        names.extend(CORE_COMMANDS.iter().map(|c| c.name));
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(
+            names.len(),
+            public_count + CORE_COMMANDS.len(),
+            "duplicate command names across the two tables: {names:?}"
+        );
+    }
+}

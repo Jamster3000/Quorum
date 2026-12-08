@@ -142,3 +142,50 @@ pub async fn log_audit_event(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::test_db;
+
+    #[tokio::test]
+    async fn user_targeted_event_stores_user_record() {
+        let (db, _dir) = test_db().await;
+
+        log_audit_event(&db, AuditEvent::for_user("auth", "alice".to_string()))
+            .await
+            .unwrap();
+
+        let mut response = db.query("SELECT * FROM audit_logs").await.unwrap();
+        let rows: Vec<serde_json::Value> = response.take(0).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0]["user_id"].as_str().unwrap_or("").contains("alice"));
+    }
+
+    #[tokio::test]
+    async fn action_strings_are_normalized_into_lookup_table() {
+        let (db, _dir) = test_db().await;
+
+        log_audit_event(
+            &db,
+            AuditEvent {
+                log_type: "admin".to_string(),
+                action: Some("ban_user".to_string()),
+                target_type_table: Some("users".to_string()),
+                target_type_table_id: Some("bob".to_string()),
+                new_value: Some("banned".to_string()),
+                old_value: Some("active".to_string()),
+                user_id: Some("alice".to_string()),
+            },
+        )
+        .await
+        .unwrap();
+
+        let mut response = db
+            .query("SELECT VALUE action_type_id.name FROM audit_logs")
+            .await
+            .unwrap();
+        let actions: Vec<String> = response.take(0).unwrap();
+        assert_eq!(actions, vec!["ban_user".to_string()]);
+    }
+}

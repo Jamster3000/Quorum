@@ -119,3 +119,47 @@ async fn log_duration_event(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::queries::logs::get_server_logs;
+    use crate::utility::test_support::test_db;
+
+    #[tokio::test]
+    async fn startup_log_is_written_and_readable() {
+        let (db, _dir) = test_db().await;
+
+        log_startup(&db, 1234).await.unwrap();
+
+        let logs = get_server_logs(&db, None).await.unwrap();
+        assert_eq!(logs.len(), 1);
+        assert_eq!(logs[0].event_type, "startup");
+        assert_eq!(logs[0].duration_ms, Some(1234.0));
+        assert_eq!(logs[0].message, None);
+    }
+
+    #[tokio::test]
+    async fn error_log_roundtrips_message_and_code() {
+        let (db, _dir) = test_db().await;
+
+        log_error(&db, "boom".to_string(), 500).await.unwrap();
+
+        let logs = get_server_logs(&db, None).await.unwrap();
+        assert_eq!(logs.len(), 1);
+        assert_eq!(logs[0].event_type, "error");
+        assert_eq!(logs[0].message.as_deref(), Some("boom"));
+        assert_eq!(logs[0].error_code, Some(500.0));
+    }
+
+    #[tokio::test]
+    async fn logs_return_newest_first() {
+        let (db, _dir) = test_db().await;
+        log_startup(&db, 100).await.unwrap();
+        log_shutdown(&db, 200).await.unwrap();
+
+        let logs = get_server_logs(&db, None).await.unwrap();
+        assert_eq!(logs.len(), 2);
+        assert_eq!(logs[0].event_type, "shutdown");
+    }
+}

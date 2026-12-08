@@ -154,7 +154,7 @@ pub fn save_encrypted_config(config: &SerializableConfig, passphrase: &str) -> R
     let checksum = hex::encode(hasher.finalize());
 
     // Ensure backup directory exists
-    std::fs::create_dir_all("backups")
+    fs::create_dir_all("backups")
         .map_err(|e| format!("Failed to create backups directory: {}", e))?;
 
     // Write backup secrets file
@@ -443,4 +443,53 @@ pub fn validate_passphrase(passphrase: &str) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use crate::utility::config_schema::default_config_fields;
+    use crate::utility::test_support::cwd_lock;
+
+    struct CwdGuard(std::path::PathBuf);
+
+    impl Drop for CwdGuard {
+        fn drop(&mut self) {
+            std::env::set_current_dir(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn save_then_load_roundtrips_and_wrong_passphrase_fails() {
+        let _lock = cwd_lock().lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _guard = CwdGuard(std::env::current_dir().unwrap());
+        std::env::set_current_dir(dir.path()).unwrap();
+
+        let config = default_config_fields();
+
+        save_encrypted_config(&config, "test-passphrase").unwrap();
+        assert!(secrets_exist());
+
+        let loaded = load_encrypted_config("test-passphrase").unwrap();
+        assert_eq!(loaded.server_port, config.server_port);
+
+        assert!(load_encrypted_config("wrong-passphrase").is_err());
+    }
+
+    #[test]
+    fn corrupted_primary_falls_back_to_backup() {
+        let _lock = cwd_lock().lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let _guard = CwdGuard(std::env::current_dir().unwrap());
+        std::env::set_current_dir(dir.path()).unwrap();
+
+        let config = default_config_fields();
+        save_encrypted_config(&config, "test-passphrase").unwrap();
+
+        fs::write(SECRETS_PATH, b"this is not encrypted data").unwrap();
+
+        let loaded = load_encrypted_config("test-passphrase").unwrap();
+        assert_eq!(loaded.server_port, config.server_port);
+    }
 }

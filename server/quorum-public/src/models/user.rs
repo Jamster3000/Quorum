@@ -54,3 +54,30 @@ impl User {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::Utc;
+
+    #[test]
+    fn response_shape_carries_only_public_fields() {
+        let user = User {
+            id: RecordId::new("user", "alice"),
+            username: "alice".into(),
+            email: Some("alice@example.com".into()),
+            password_hash: Some("$argon2id$v=19$m=65536,t=3,p=2$fake".into()),
+            created_at: Utc::now().into(),
+            last_login: None,
+            is_banned: false,
+            is_deleted: false,
+            email_backup_codes: None,
+        };
+
+        let response = user.to_response();
+
+        assert_eq!(response.id, "alice");
+        assert_eq!(response.username, "alice");
+        assert_eq!(response.email, Some("alice@example.com".into()));
+    }
+}

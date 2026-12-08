@@ -207,3 +207,80 @@ pub fn verify_token(token: &str) -> Result<Claims, Box<dyn Error + Send + Sync>>
 fn new_jti() -> String {
     hex::encode(rand::random::<[u8; 12]>())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::utility::test_support::ensure_config;
+
+    #[test]
+    fn access_token_roundtrips_through_verification() {
+        ensure_config();
+        let token = generate_access_token("user123", "john_doe").unwrap();
+        let claims = verify_token(&token).unwrap();
+        assert_eq!(claims.sub, "user123");
+        assert_eq!(claims.username, "john_doe");
+        assert_eq!(claims.token_type, "access");
+    }
+
+    #[test]
+    fn refresh_token_carries_the_refresh_type() {
+        ensure_config();
+        let claims = verify_token(&generate_refresh_token("u1", "jane").unwrap()).unwrap();
+        assert_eq!(claims.token_type, "refresh");
+    }
+
+    #[test]
+    fn tokens_minted_in_the_same_second_are_unique() {
+        ensure_config();
+
+        let a = generate_access_token("user123", "john_doe").unwrap();
+        let b = generate_access_token("user123", "john_doe").unwrap();
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn expired_token_is_rejected() {
+        ensure_config();
+
+        let secret = Config::get().jwt_secret.clone();
+        let claims = Claims {
+            sub: "user123".into(),
+            username: "john_doe".into(),
+            exp: Utc::now().timestamp() - 3600,
+            iat: Utc::now().timestamp() - 7200,
+            token_type: "access".into(),
+            jti: new_jti(),
+        };
+
+        let token = encode(
+            &Header::default(),
+            &claims,
+            &EncodingKey::from_secret(secret.as_bytes()),
+        )
+        .unwrap();
+        assert!(verify_token(&token).is_err());
+    }
+
+    #[test]
+    fn token_signed_with_a_foreign_secret_is_rejected() {
+        ensure_config();
+
+        let claims = Claims {
+            sub: "attacker".into(),
+            username: "attacker".into(),
+            exp: Utc::now().timestamp() + 3600,
+            iat: Utc::now().timestamp(),
+            token_type: "access".into(),
+            jti: new_jti(),
+        };
+
+        let forged = encode(
+            &Header::default(),
+            &claims,
+            &EncodingKey::from_secret(b"attacker-secret"),
+        )
+        .unwrap();
+        assert!(verify_token(&forged).is_err());
+    }
+}

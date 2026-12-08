@@ -134,3 +134,41 @@ pub static CORE_COMMANDS: &[CommandDef] = &[
         db::table
     ),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cli::registry::find;
+
+    fn as_refs(cmds: &'static [CommandDef]) -> Vec<&'static CommandDef> {
+        cmds.iter().collect()
+    }
+
+    #[test]
+    fn every_core_command_has_complete_metadata() {
+        for cmd in CORE_COMMANDS {
+            assert!(!cmd.name.is_empty(), "command with empty name");
+            assert!(!cmd.summary.is_empty(), "{}: empty summary", cmd.name);
+            assert!(
+                !cmd.description.is_empty(),
+                "{}: empty description",
+                cmd.name
+            );
+            assert!(!cmd.usage.is_empty(), "{}: empty usage", cmd.name);
+            assert!(
+                find(&as_refs(CORE_COMMANDS), cmd.name).is_some(),
+                "{} is not resolvable through the registry",
+                cmd.name
+            );
+        }
+    }
+
+    #[test]
+    fn core_command_names_are_unique() {
+        let mut names: Vec<&str> = CORE_COMMANDS.iter().map(|c| c.name).collect();
+        let count = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), count, "duplicate command names: {names:?}");
+    }
+}
