@@ -57,7 +57,7 @@ pub fn create_router(db: DB) -> Router {
         ));
 
     Router::new()
-        .route("/", get(|| async { "Quorum public server is running" }))
+        .route("/", get(|| async { "Quorum private server is running" }))
         .route("/health", get(health))
         .route("/echo", post(echo))
         .layer(cors)
