@@ -216,6 +216,8 @@ mod tests {
         use crate::utility::config_schema::default_config_fields;
         use std::sync::{Arc, Mutex};
 
+        let _lock = crate::utility::test_support::config_lock();
+
         Config::init_with_fields(default_config_fields());
         let session = Arc::new(Mutex::new(AdminSession::new()));
         assert!(!require_admin(&session));
@@ -226,6 +228,8 @@ mod tests {
         use crate::models::admin::AdminSession;
         use crate::utility::config_schema::default_config_fields;
         use std::sync::{Arc, Mutex};
+
+        let _lock = crate::utility::test_support::config_lock();
 
         let mut fields = default_config_fields();
         fields.session_timeout_mins = 20;

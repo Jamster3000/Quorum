@@ -246,11 +246,11 @@ impl Config {
     pub fn init_with_fields(fields: ConfigFields) {
         if let Some(existing) = CONFIG.get() {
             existing.store(Arc::new(fields));
+            return;
         } else {
-            CONFIG
-                .set(ArcSwap::from_pointee(fields))
-                .map_err(|_| ())
-                .expect("config already initialized");
+            if CONFIG.set(ArcSwap::from_pointee(fields.clone())).is_err() {
+                CONFIG.get().unwrap().store(Arc::new(fields));
+            }
         }
     }
 }
@@ -263,7 +263,7 @@ pub use crate::utility::config_schema::{
 mod tests {
     use super::*;
     use crate::utility::config_schema::default_config_fields;
-    use crate::utility::test_support::cwd_lock;
+    use crate::utility::test_support::{config_lock, cwd_lock};
 
     struct CwdGuard(std::path::PathBuf);
 
@@ -275,7 +275,9 @@ mod tests {
 
     #[test]
     fn update_rejects_unknown_keys() {
+        let _config = config_lock().lock().unwrap();
         let _lock = cwd_lock().lock().unwrap();
+
         let dir = tempfile::tempdir().unwrap();
         let _guard = CwdGuard(std::env::current_dir().unwrap());
         std::env::set_current_dir(dir.path()).unwrap();
@@ -288,7 +290,9 @@ mod tests {
 
     #[test]
     fn update_applies_and_persists_a_known_key() {
+        let _config = config_lock().lock().unwrap();
         let _lock = cwd_lock().lock().unwrap();
+
         let dir = tempfile::tempdir().unwrap();
         let _guard = CwdGuard(std::env::current_dir().unwrap());
         std::env::set_current_dir(dir.path()).unwrap();
@@ -301,7 +305,9 @@ mod tests {
 
     #[test]
     fn update_rejects_values_that_fail_validation() {
+        let _config = config_lock().lock().unwrap();
         let _lock = cwd_lock().lock().unwrap();
+
         let dir = tempfile::tempdir().unwrap();
         let _guard = CwdGuard(std::env::current_dir().unwrap());
         std::env::set_current_dir(dir.path()).unwrap();

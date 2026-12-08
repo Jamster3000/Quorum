@@ -116,6 +116,8 @@ mod tests {
 
     #[test]
     fn fresh_login_is_valid() {
+        let _lock = crate::utility::test_support::config_lock();
+
         let mut fields = default_config_fields();
         fields.session_timeout_mins = 20;
         Config::init_with_fields(fields);
@@ -127,12 +129,16 @@ mod tests {
 
     #[test]
     fn logged_out_session_is_valid() {
+        let _lock = crate::utility::test_support::config_lock();
+
         Config::init_with_fields(default_config_fields());
         assert!(!AdminSession::new().is_valid());
     }
 
     #[test]
     fn zero_timeout_means_immediately_expired() {
+        let _lock = crate::utility::test_support::config_lock();
+
         let mut fields = default_config_fields();
         fields.session_timeout_mins = 0;
         Config::init_with_fields(fields);

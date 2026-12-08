@@ -34,3 +34,11 @@ pub(crate) fn cwd_lock() -> &'static std::sync::Mutex<()> {
     static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
     LOCK.get_or_init(|| std::sync::Mutex::new(()))
 }
+
+/// Serialises tests that initialise or mutate the global `config`
+/// Which is process-wide state.
+/// This came around due to tests trying to get config multiple times simultaneously.
+pub(crate) fn config_lock() -> &'static std::sync::Mutex<()> {
+    static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+    LOCK.get_or_init(|| std::sync::Mutex::new(()))
+}
