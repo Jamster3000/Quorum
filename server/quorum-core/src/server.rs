@@ -91,7 +91,6 @@ pub async fn init_schema(
 ///     schema: "// SurrealQL schema loaded by the binary",
 ///     router: create_router,
 ///     extra_commands: &[],
-///     run_tests: None,
 ///     block_ctrl_c: false,
 /// };
 ///
