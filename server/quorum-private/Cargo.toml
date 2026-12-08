@@ -8,11 +8,8 @@ quorum-core = { path = "../quorum-core" }
 axum.workspace = true
 tokio.workspace = true
 http.workspace = true
-colored.workspace = true
 tower.workspace = true
 tower-http.workspace = true
-dialoguer.workspace = true
-zeroize.workspace = true
 
 [dev-dependencies]
 tempfile = "3"

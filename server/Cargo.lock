@@ -3261,8 +3261,6 @@ name = "quorum-private"
 version = "0.1.0"
 dependencies = [
  "axum",
- "colored",
- "dialoguer",
  "http",
  "quorum-core",
  "reqwest 0.13.5",
@@ -3272,7 +3270,6 @@ dependencies = [
  "tokio",
  "tower",
  "tower-http 0.7.1",
- "zeroize",
 ]
 
 [[package]]
@@ -3283,9 +3280,7 @@ dependencies = [
  "axum",
  "chrono",
  "colored",
- "dialoguer",
  "email_address",
- "futures",
  "hex",
  "http",
  "jsonwebtoken",
@@ -3303,7 +3298,6 @@ dependencies = [
  "tower",
  "tower-http 0.7.1",
  "tower_governor",
- "zeroize",
 ]
 
 [[package]]
