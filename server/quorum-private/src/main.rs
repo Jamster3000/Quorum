@@ -20,7 +20,6 @@ async fn main() {
         schema: include_str!("../initial.surql"),
         router: create_router,
         extra_commands: PRIVATE_COMMANDS,
-        run_tests: None,
         block_ctrl_c: false,
     })
     .await;

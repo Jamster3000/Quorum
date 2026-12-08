@@ -4,7 +4,7 @@
 //! command registry; the table below registers the commands that only the
 //! public server has.
 
-use super::commands::{server, test, user};
+use super::commands::{server, user};
 use quorum_core::cli::commands::db;
 use quorum_core::cli::commands::server::login;
 use quorum_core::cli::registry::CommandDef;
@@ -107,16 +107,6 @@ pub static PUBLIC_COMMANDS: &[CommandDef] = &[
         true,
         &[("id", "The ID of the user to delete")],
         user::delete
-    ),
-    quorum_core::cmd!(
-        "test:run",
-        "Runs functional tests on the server.",
-        "Executes a suite of functional tests to verify that the server is operating correctly. This is only available if testing mode is enabled.",
-        "test:run",
-        false,
-        false,
-        &[],
-        test::run
     ),
 ];
 

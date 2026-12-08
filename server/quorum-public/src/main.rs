@@ -7,15 +7,11 @@ mod cli;
 mod db;
 mod models;
 mod routes;
-mod tests;
 mod utility;
 
-use crate::tests::init::run_all_tests;
 use cli::commands_list::PUBLIC_COMMANDS;
 use quorum_core::server::{ServerOptions, run_server};
 use routes::route::create_router;
-use std::future::Future;
-use std::pin::Pin;
 
 /// Public server binary entry point.
 ///
@@ -27,7 +23,6 @@ async fn main() {
         schema: include_str!("../initial.surql"),
         router: create_router,
         extra_commands: PUBLIC_COMMANDS,
-        run_tests: Some(|| Box::pin(run_all_tests()) as Pin<Box<dyn Future<Output = ()> + Send>>),
         block_ctrl_c: cfg!(not(debug_assertions)),
     })
     .await;

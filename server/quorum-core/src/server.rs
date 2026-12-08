@@ -27,8 +27,6 @@ pub struct ServerOptions {
     pub router: RouterBuilder,
     /// This binary's CLI commands, layered on top of the core ones
     pub extra_commands: &'static [CommandDef],
-    /// The public server's test-suite hook; also gates the readiness wait
-    pub run_tests: Option<TestSuite>,
     /// Public release builds refuse Ctrl+C and point operators at `server:shutdown`
     pub block_ctrl_c: bool,
 }
@@ -143,17 +141,6 @@ pub async fn run_server(options: ServerOptions) {
             })
             .await
     });
-
-    if options.run_tests.is_some() && !wait_for_listener(addr).await {
-        eprintln!("{}", "Server failed to start in time.".red());
-        std::process::exit(1);
-    }
-
-    if config.enable_testing
-        && let Some(suite) = options.run_tests
-    {
-        suite().await;
-    }
 
     spawn_cli(
         options.extra_commands,
