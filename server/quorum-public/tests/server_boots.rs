@@ -23,7 +23,7 @@ impl Drop for ServerGuard {
 
 #[cfg(debug_assertions)]
 #[tokio::test]
-async fn the_real_binary_boots_and_serves() {
+async fn the_real_public_binary_boots_and_serves() {
     let dir = tempfile::tempdir().unwrap();
     let original_cwd = std::env::current_dir().unwrap();
 

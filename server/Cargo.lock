@@ -3265,6 +3265,8 @@ dependencies = [
  "dialoguer",
  "http",
  "quorum-core",
+ "reqwest 0.13.5",
+ "serde_json",
  "surrealdb",
  "tempfile",
  "tokio",

@@ -18,3 +18,5 @@ zeroize.workspace = true
 tempfile = "3"
 tower = { workspace = true, features = ["util"] }
 surrealdb = { workspace = true }
+serde_json.workspace = true
+reqwest.workspace = true
