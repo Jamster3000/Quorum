@@ -179,11 +179,8 @@ define_config_schema!(
     session_timeout_mins, u64, 20, "Server Authentication", true, "How long the admin is remained logged in the server for before needing to login again. This should remain at 20 minutes or less",
 
     // Testing & Rate Limits
-    enable_testing, bool, false, "Testing & Rate Limits", false, "Whether to run the test suite on server startup",
     default_per_second, u64, 100, "Testing & Rate Limits", false, "Rate limit: sustained request rate for standard endpoints",
     default_burst_size, u32, 200, "Testing & Rate Limits", false, "Rate limit: maximum burst size for standard endpoints",
-    testing_per_second, u64, 1000, "Testing & Rate Limits", false, "Rate limit: sustained request rate for test/dev endpoints",
-    testing_burst_size, u32, 2000, "Testing & Rate Limits", false, "Rate limit: maximum burst size for test/dev endpoints"
 );
 
 pub type SerializableConfig = ConfigFields;

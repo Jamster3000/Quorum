@@ -10,13 +10,10 @@ use crate::startup;
 use crate::utility::config::Config;
 use axum::Router;
 use colored::Colorize;
-use std::future::Future;
 use std::net::SocketAddr;
-use std::pin::Pin;
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 
-type TestSuite = fn() -> Pin<Box<dyn Future<Output = ()> + Send>>;
 type RouterBuilder = fn(DB) -> Router;
 
 /// The per-binary pieces `run_server` needs from the server that embeds it.
@@ -141,6 +138,11 @@ pub async fn run_server(options: ServerOptions) {
             })
             .await
     });
+
+    if !wait_for_listener(addr).await {
+        eprintln!("{}", "Server failed to start in time.".red());
+        std::process::exit(1);
+    }
 
     spawn_cli(
         options.extra_commands,

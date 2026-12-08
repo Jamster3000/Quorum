@@ -164,7 +164,7 @@ pub async fn status(ctx: CmdCtx) {
         format!("{}s", secs)
     };
 
-    let config = crate::utility::config::Config::get();
+    let config = Config::get();
 
     println!();
     println!("{}", "  Server Status".cyan().bold());
@@ -177,15 +177,6 @@ pub async fn status(ctx: CmdCtx) {
         "  {:<20} {}",
         "Listening on:".white(),
         format!("{}:{}", config.server_host, config.server_port).green()
-    );
-    println!(
-        "  {:<20} {}",
-        "Testing mode:".white(),
-        if config.enable_testing {
-            "enabled".yellow().to_string()
-        } else {
-            "disabled".dimmed().to_string()
-        }
     );
     println!();
 }

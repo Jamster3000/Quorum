@@ -78,16 +78,10 @@ pub fn create_router(db: DB) -> Router {
 fn auth_routes() -> Router<DB> {
     let config = Config::get();
 
-    let (per_second, burst_size) = if config.enable_testing {
-        (config.testing_per_second, config.testing_burst_size)
-    } else {
-        (config.default_per_second, config.default_burst_size)
-    };
-
     let governor_conf = Arc::new(
         GovernorConfigBuilder::default()
-            .per_second(per_second)
-            .burst_size(burst_size)
+            .per_second(config.default_per_second)
+            .burst_size(config.default_burst_size)
             .finish()
             .unwrap(),
     );
