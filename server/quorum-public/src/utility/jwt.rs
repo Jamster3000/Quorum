@@ -53,8 +53,8 @@ fn keys_for(secret: &[u8]) -> Arc<JwtKeys> {
 
     let keys = Arc::new(JwtKeys {
         secret: secret.to_vec(),
-        encoding: EncodingKey::from_secret(secret),
-        decoding: DecodingKey::from_secret(secret),
+        encoding: EncodingKey::from_secret(secret).expect("Encoded secret key expected"),
+        decoding: DecodingKey::from_secret(secret).expect("Decoded secret key expected"),
     });
     *write = Some(Arc::clone(&keys));
     keys
