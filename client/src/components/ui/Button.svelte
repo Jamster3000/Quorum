@@ -7,6 +7,8 @@
         fontSize = 'medium',
         iconOnly = false,
         ariaLabel = '',
+        onClick = undefined,
+        children,
     }: {
         href?: string;
         variant?: 'primary' | 'secondary' | 'transparent';
@@ -15,17 +17,19 @@
         fontSize?: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge';
         iconOnly?: boolean;
         ariaLabel?: string;
+        onClick?: (event: MouseEvent) => void;
+        children?: import('svelte').Snippet;
     } = $props();
 </script>
 
 {#if href}
     <a {href} class="btn {variant} {fontSize}" class:disabled class:iconOnly aria-label={ariaLabel || 'Link'}>
-        <span class="btn-text"><slot/></span>
+        <span class="btn-text">{@render children?.()}</span>
     </a>
 {:else}
-    <button {type} {disabled} class="btn {variant} {fontSize}" class:iconOnly on:click
+    <button {type} {disabled} class="btn {variant} {fontSize}" class:iconOnly onclick={onClick}
             aria-label={ariaLabel || 'Button'}>
-        <span class="btn-text"><slot/></span>
+        <span class="btn-text">{@render children?.()}</span>
     </button>
 {/if}
 

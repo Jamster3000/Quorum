@@ -7,23 +7,25 @@
         fullscreen = false,
         onClose = undefined,
         closeOnBackdrop = false,
+        children,
     }: {
         isOpen?: boolean;
         fullscreen?: boolean;
         onClose?: () => void;
         closeOnBackdrop?: boolean;
+        children?: import('svelte').Snippet;
     } = $props();
 
     /**
      * Handles user clicking on the popup backdrop
      *
-     * If closeOnBackdrop is true, clicking on the backdrop will close the popup.
+     * If closeOnBackdrop is true, clicking on the backdrop asks the parent to close the popup.
+     * The parent owns isOpen, so this only calls onClose and does not assign to the prop.
      *
      * @param e - The mouse event triggered by the click
      */
     function handleBackdropClick(e: MouseEvent) {
         if (closeOnBackdrop && e.target === e.currentTarget) {
-            isOpen = false;
             onClose?.();
         }
     }
@@ -33,7 +35,7 @@
     <div
             class="dialog-backdrop"
             class:fullscreen
-            on:click={handleBackdropClick}
+            onclick={handleBackdropClick}
             data-testid="popup-backdrop"
             role="presentation"
             tabindex="-1"
@@ -43,10 +45,9 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
                 class="dialog-container"
-                on:click={handleBackdropClick}
                 transition:fly={{ y: 20, duration: 300, easing: quintOut }}
         >
-            <slot/>
+            {@render children?.()}
         </div>
     </div>
 {/if}

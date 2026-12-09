@@ -14,12 +14,12 @@
                 href={link.href}
                 class="nav-link"
                 data-testid={`nav-link-${link.href.replace('/', '')}`}
-                on:click={(e) => {
-        if (onLinkClick) {
-          e.preventDefault();
-          onLinkClick(link);
-        }
-      }}
+                onclick={(e) => {
+                    if (onLinkClick) {
+                        e.preventDefault();
+                        onLinkClick(link);
+                    }
+                }}
         >
             {link.label}
         </a>

@@ -1,5 +1,6 @@
 <script lang="ts">
     import {IconCheck} from '@tabler/icons-svelte-runes';
+    import type {Snippet} from 'svelte';
 
     let {
         label = '',
@@ -8,6 +9,8 @@
         disabled = false,
         error = '',
         id = crypto.randomUUID(),
+        onChange = undefined,
+        children,
     }: {
         label?: string;
         ariaLabel?: string;
@@ -15,6 +18,8 @@
         disabled?: boolean;
         error?: string;
         id?: string;
+        onChange?: (event: Event) => void;
+        children?: Snippet;
     } = $props();
 
     let computedAriaLabel = $derived(ariaLabel || label || 'Checkbox');
@@ -28,22 +33,22 @@
                 {disabled}
                 type="checkbox"
                 bind:checked
-                on:change
+                onchange={onChange}
                 aria-label={computedAriaLabel}
                 aria-invalid={error ? 'true' : 'false'}
                 aria-describedby={error ? errorId : undefined}
         />
 
-        <div class="box" class:checked aria-hidden="true">
+        <span class="box" class:checked aria-hidden="true">
             {#if checked}
                 <IconCheck size={18} color="white" style="position: relative; z-index: 1;"/>
             {/if}
-        </div>
+        </span>
 
         <span class="label-text">
-      {#if label}{label}{/if}
-            <slot/>
-    </span>
+            {#if label}{label}{/if}
+            {@render children?.()}
+        </span>
     </label>
 
     {#if error}

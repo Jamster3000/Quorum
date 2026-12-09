@@ -5,17 +5,19 @@
         height = 'auto', // Can be set to auto for it to work its own height out based on content.
         center = true,
         variant = 'default',
+        children = undefined,
     }: {
         padding?: 'none' | 'small' | 'medium' | 'large' | 'xlarge';
         width?: string;
         height?: string;
         center?: boolean;
         variant?: 'default' | 'gradient';
+        children?: import('svelte').Snippet;
     } = $props();
 </script>
 
 <div class="card {padding} {variant}" class:center style="--card-width: {width}; --card-height: {height};">
-    <slot/>
+    {@render children?.()}
 </div>
 
 <style>

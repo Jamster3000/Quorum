@@ -15,6 +15,9 @@
         maxLength = undefined,
         multiline = false,
         id = crypto.randomUUID(),
+        onInput = undefined,
+        onBlur = undefined,
+        onFocus = undefined,
     }: {
         label?: string;
         type?: 'text' | 'password' | 'email' | 'hidden' | 'number' | 'search' | 'tel' | 'url';
@@ -29,9 +32,12 @@
         maxLength?: number;
         multiline?: boolean;
         id?: string;
+        onInput?: (event: Event) => void;
+        onBlur?: (event: FocusEvent) => void;
+        onFocus?: (event: FocusEvent) => void;
     } = $props();
 
-    let showPassword = false;
+    let showPassword = $state(false);
 
     const validTypes = ['text', 'password', 'email', 'hidden', 'number', 'search', 'tel', 'url'];
     let safeType = $derived(validTypes.includes(type) ? type : 'text');
@@ -48,18 +54,18 @@
 
     <div class="input-wrap" class:error={!!error} class:disabled class:multiline>
         {#if multiline}
-      <textarea
-              {id}
-              {placeholder}
-              {disabled}
-              {required}
-              maxlength={maxLength}
-              data-testid="textarea-field"
-              bind:value
-              on:input
-              on:blur
-              on:focus
-      ></textarea>
+            <textarea
+                    {id}
+                    {placeholder}
+                    {disabled}
+                    {required}
+                    maxlength={maxLength}
+                    data-testid="textarea-field"
+                    bind:value
+                    oninput={onInput}
+                    onblur={onBlur}
+                    onfocus={onFocus}
+            ></textarea>
         {:else}
             <input
                     {id}
@@ -70,16 +76,16 @@
                     maxlength={maxLength}
                     data-testid="input-field"
                     bind:value
-                    on:input
-                    on:blur
-                    on:focus
+                    oninput={onInput}
+                    onblur={onBlur}
+                    onfocus={onFocus}
             />
             {#if password}
                 <button
                         type="button"
                         class="eye-toggle"
                         data-testid="password-toggle"
-                        on:click={() => showPassword = !showPassword}
+                        onclick={() => showPassword = !showPassword}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                         {disabled}
                 >
@@ -95,9 +101,9 @@
 
     <div class="counter">
         {#if counter}
-      <span class="counter">
-        {value.length}{maxLength !== undefined ? ` / ${maxLength}` : ''}
-      </span>
+            <span class="counter">
+                {value.length}{maxLength !== undefined ? ` / ${maxLength}` : ''}
+            </span>
         {/if}
     </div>
 
