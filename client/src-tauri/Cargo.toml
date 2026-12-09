@@ -10,15 +10,15 @@ name = "quorum_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
-tauri = { version = "2.11", features = [] }
-tauri-plugin-opener = "2.5.4"
-tauri-plugin-store = "2.4.3"
+tauri = { version = "2.13", features = [] }
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-store = "2.5.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.13.4", features = ["json"] }
+reqwest = { version = "0.13.5", features = ["json"] }
 sysinfo = "0.40.5"
 
 [profile.dev]
@@ -36,4 +36,4 @@ strip = true
 panic = "abort"
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
-tauri-plugin-single-instance = "2.4.3"
+tauri-plugin-single-instance = "2.5.5"

@@ -64,7 +64,7 @@ pub async fn get_performance_tier() -> Result<String, String> {
         return Ok(cached.tier.clone());
     }
 
-    let mut system = System::new_all();
+    let mut system = System::new_all().map_err(|e| e.to_string())?;
     system.refresh_all();
 
     // CPU information
@@ -84,13 +84,16 @@ pub async fn get_performance_tier() -> Result<String, String> {
         0.0
     };
 
-    // System load (1-minute average)
-    let load_avg = System::load_average().one;
+    // System load (1-minute average). Returns Err on platforms without load
+    // averages (e.g. Windows), where it falls back to 0.0 (no load penalty).
+    let load_avg = System::load_average().map(|l| l.one).unwrap_or(0.0);
 
     //Components temperatures
-    let components = Components::new_with_refreshed_list();
+    // If the component list can't be read, treat it as no temperature data.
+    let components = Components::new_with_refreshed_list().ok();
     let max_cpu_temp = components
         .iter()
+        .flat_map(|c| c.iter())
         .filter(|c| c.label().to_lowercase().contains("cpu"))
         .filter_map(|c| c.temperature())
         .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
