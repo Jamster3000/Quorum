@@ -1,11 +1,21 @@
 <script lang="ts">
-    export let href: string | undefined = undefined;
-    export let variant: 'primary' | 'secondary' | 'transparent' = 'primary';
-    export let type: 'button' | 'submit' = 'button';
-    export let disabled: boolean = false;
-    export let fontSize: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge' = 'medium';
-    export let iconOnly: boolean = false;
-    export let ariaLabel: string = '';
+    let {
+        href = undefined,
+        variant = 'primary',
+        type = 'button',
+        disabled = false,
+        fontSize = 'medium',
+        iconOnly = false,
+        ariaLabel = '',
+    }: {
+        href?: string;
+        variant?: 'primary' | 'secondary' | 'transparent';
+        type?: 'button' | 'submit';
+        disabled?: boolean;
+        fontSize?: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge';
+        iconOnly?: boolean;
+        ariaLabel?: string;
+    } = $props();
 </script>
 
 {#if href}

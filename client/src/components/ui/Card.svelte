@@ -1,9 +1,17 @@
 <script lang="ts">
-    export let padding: 'none' | 'small' | 'medium' | 'large' | 'xlarge' = 'medium';
-    export let width: string = '100%'; //Can be set to auto for it to work its own width out based on content.
-    export let height: string = 'auto'; //Can be set to auto for it to work its own height out based on content.
-    export let center: boolean = true;
-    export let variant: 'default' | 'gradient' = 'default';
+    let {
+        padding = 'medium',
+        width = '100%', // Can be set to auto for it to work its own width out based on content.
+        height = 'auto', // Can be set to auto for it to work its own height out based on content.
+        center = true,
+        variant = 'default',
+    }: {
+        padding?: 'none' | 'small' | 'medium' | 'large' | 'xlarge';
+        width?: string;
+        height?: string;
+        center?: boolean;
+        variant?: 'default' | 'gradient';
+    } = $props();
 </script>
 
 <div class="card {padding} {variant}" class:center style="--card-width: {width}; --card-height: {height};">

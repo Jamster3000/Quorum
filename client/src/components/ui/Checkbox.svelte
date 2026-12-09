@@ -1,12 +1,21 @@
 <script lang="ts">
     import {IconCheck} from '@tabler/icons-svelte-runes';
 
-    export let label: string = '';
-    export let ariaLabel: string = '';
-    export let checked: boolean = false;
-    export let disabled: boolean = false;
-    export let error: string = '';
-    export let id: string = crypto.randomUUID();
+    let {
+        label = '',
+        ariaLabel = '',
+        checked = $bindable(false),
+        disabled = false,
+        error = '',
+        id = crypto.randomUUID(),
+    }: {
+        label?: string;
+        ariaLabel?: string;
+        checked?: boolean;
+        disabled?: boolean;
+        error?: string;
+        id?: string;
+    } = $props();
 
     $: computedAriaLabel = ariaLabel || label || 'Checkbox';
 

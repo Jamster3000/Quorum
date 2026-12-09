@@ -1,19 +1,35 @@
 <script lang="ts">
     import {IconEye, IconEyeOff} from '@tabler/icons-svelte-runes';
 
-    export let label: string = '';
-    export let type: 'text' | 'password' | 'email' | 'hidden' | 'number' | 'search' | 'tel' | 'url' = 'text';
-    export let placeholder: string = '';
-    export let value: string = '';
-    export let error: string = '';
-    export let helper: string = '';
-    export let disabled: boolean = false;
-    export let required: boolean = false;
-    export let password: boolean = false;
-    export let counter: boolean = false;
-    export let maxLength: number | undefined = undefined;
-    export let multiline: boolean = false;
-    export let id: string = crypto.randomUUID();
+    let {
+        label = '',
+        type = 'text',
+        placeholder = '',
+        value = $bindable(''),
+        error = '',
+        helper = '',
+        disabled = false,
+        required = false,
+        password = false,
+        counter = false,
+        maxLength = undefined,
+        multiline = false,
+        id = crypto.randomUUID(),
+    }: {
+        label?: string;
+        type?: 'text' | 'password' | 'email' | 'hidden' | 'number' | 'search' | 'tel' | 'url';
+        placeholder?: string;
+        value?: string;
+        error?: string;
+        helper?: string;
+        disabled?: boolean;
+        required?: boolean;
+        password?: boolean;
+        counter?: boolean;
+        maxLength?: number;
+        multiline?: boolean;
+        id?: string;
+    } = $props();
 
     let showPassword = false;
 

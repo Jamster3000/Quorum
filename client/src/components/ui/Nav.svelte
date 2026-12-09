@@ -1,6 +1,11 @@
 <script lang="ts">
-    export let links: { label: string; href: string }[] = [];
-    export let onLinkClick: ((link: { label: string; href: string }) => void) | undefined = undefined;
+    let {
+        links = [],
+        onLinkClick = undefined,
+    }: {
+        links?: { label: string; href: string }[];
+        onLinkClick?: (link: { label: string; href: string }) => void;
+    } = $props();
 </script>
 
 <nav class="nav">

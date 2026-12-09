@@ -2,10 +2,17 @@
     import {fade, fly} from 'svelte/transition';
     import {quintOut} from 'svelte/easing';
 
-    export let isOpen = false;
-    export let fullscreen = false;
-    export let onClose: (() => void) | undefined = undefined;
-    export let closeOnBackdrop = false;
+    let {
+        isOpen = false,
+        fullscreen = false,
+        onClose = undefined,
+        closeOnBackdrop = false,
+    }: {
+        isOpen?: boolean;
+        fullscreen?: boolean;
+        onClose?: () => void;
+        closeOnBackdrop?: boolean;
+    } = $props();
 
     /**
      * Handles user clicking on the popup backdrop
