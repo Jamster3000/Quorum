@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 /// Tokens and identity details returned to the frontend after a successful login.
-#[derive(Serialize)]
+#[derive(Serialize, Debug)]
 pub struct AuthSuccess {
     /// The access token to send as a Bearer credential on protected requests.
     pub access_token: String,
@@ -22,7 +22,7 @@ pub struct AuthSuccess {
 }
 
 /// Result of a successful signup, returned to the frontend.
-#[derive(Serialize)]
+#[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct SignupSuccess {
     /// Human-readable confirmation message.
@@ -75,8 +75,8 @@ pub struct LoginPayload {
 /// Returns an error message when validation fails, or when the server rejects
 /// the signup (duplicate username/email, server error).
 #[tauri::command]
-pub async fn signup(
-    _app: tauri::AppHandle,
+pub async fn signup<R: tauri::Runtime>(
+    _app: tauri::AppHandle<R>,
     payload: SignupPayload,
 ) -> Result<SignupSuccess, String> {
     if payload.username.is_empty() {
@@ -232,7 +232,7 @@ pub async fn refresh_token(app_handle: tauri::AppHandle) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    fn app() -> tauri::AppHandle {
+    fn app() -> tauri::AppHandle<tauri::test::MockRuntime> {
         tauri::test::mock_app().handle().clone()
     }
 
@@ -275,11 +275,8 @@ mod tests {
 
     #[test]
     fn empty_password_is_rejected() {
-        let err = tauri::async_runtime::block_on(signup(
-            app(),
-            payload("alice", "", ""),
-        ))
-            .unwrap_err();
+        let err =
+            tauri::async_runtime::block_on(signup(app(), payload("alice", "", ""))).unwrap_err();
         assert_eq!(err, "Password cannot be empty.");
     }
 
