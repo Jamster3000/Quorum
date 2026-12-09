@@ -43,6 +43,15 @@ static CACHED_TIER: LazyLock<Arc<Mutex<CachedPerformanceTier>>> = LazyLock::new(
 /// - Used RAM/memory
 /// - System load (1-minute average)
 ///
+/// # Errors
+///
+/// Returns an `Err` when the system information cannot be read from `sysinfo`.
+///
+/// # Panics
+///
+/// Panics if the tier cache mutex is poisoned by another thread panicking
+/// while holding it, or if the system reports no CPUs at all.
+///
 /// # Returns
 /// - "high" if the device is capable of running heavy operations without lagging
 /// - "medium" if the device is capable of running medium operations without lagging
