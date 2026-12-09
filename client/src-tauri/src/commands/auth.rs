@@ -251,7 +251,7 @@ mod tests {
             app(),
             payload("", "Password123!", "Password123!"),
         ))
-            .unwrap_err();
+        .unwrap_err();
         assert_eq!(err, "Username must be at least 1 character.");
     }
 
@@ -261,7 +261,7 @@ mod tests {
             app(),
             payload(&"a".repeat(19), "Password123!", "Password123!"),
         ))
-            .unwrap_err();
+        .unwrap_err();
         assert!(err.contains("Username"), "unexpected error: {err}");
     }
 
@@ -282,10 +282,7 @@ mod tests {
 
     #[test]
     fn short_password_is_rejected() {
-        let err = tauri::async_runtime::block_on(signup(
-            app(),
-            payload("alice", "short", "short"),
-        ))
+        let err = tauri::async_runtime::block_on(signup(app(), payload("alice", "short", "short")))
             .unwrap_err();
         assert_eq!(err, "Password must be at least 8 characters.");
     }
@@ -293,10 +290,7 @@ mod tests {
     #[test]
     fn overly_long_password_is_rejected() {
         let long = "a".repeat(129);
-        let err = tauri::async_runtime::block_on(signup(
-            app(),
-            payload("alice", &long, &long),
-        ))
+        let err = tauri::async_runtime::block_on(signup(app(), payload("alice", &long, &long)))
             .unwrap_err();
         assert_eq!(err, "Password must be under 128 characters.");
     }
@@ -307,7 +301,7 @@ mod tests {
             app(),
             payload("alice", "Password123!", "Different123!"),
         ))
-            .unwrap_err();
+        .unwrap_err();
         assert_eq!(err, "Passwords do not match.");
     }
 }
