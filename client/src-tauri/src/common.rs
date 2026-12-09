@@ -27,6 +27,9 @@ const AUTH_STORE_PATH: &str = ".auth.dat";
 const PROACTIVE_REFRESH_MS: i64 = 30_000;
 
 /// Returns the lazily initialised shared `reqwest` client.
+///
+/// # Returns
+/// A shared handle to the process-wide client, created on first call.
 #[allow(clippy::redundant_closure)]
 fn get_client() -> &'static reqwest::Client {
     CLIENT.get_or_init(|| reqwest::Client::new())
@@ -48,17 +51,36 @@ fn get_auth_store(app: &AppHandle) -> Result<Arc<Store<tauri::Wry>>, String> {
 }
 
 /// Reads a string value from the auth store.
+///
+/// # Arguments
+/// * `store` - The auth store to read from.
+/// * `key` - The key to look up.
+///
+/// # Returns
+/// The string value stored under `key`, or `None` when the key is missing
+/// or does not hold a string.
 fn store_get_string(store: &Store<tauri::Wry>, key: &str) -> Option<String> {
     store.get(key).and_then(|v| v.as_str().map(str::to_string))
 }
 
 /// Reads an integer value from the auth store.
+///
+/// # Arguments
+/// * `store` - The auth store to read from.
+/// * `key` - The key to look up.
+///
+/// # Returns
+/// The integer value stored under `key`, or `None` when the key is missing
+/// or does not hold a number.
 fn store_get_i64(store: &Store<tauri::Wry>, key: &str) -> Option<i64> {
     store.get(key).and_then(|v| v.as_i64())
 }
 
 /// Returns the current Unix time in milliseconds, or `0` if the system clock
 /// is set before the epoch.
+///
+/// # Returns
+/// Milliseconds since the Unix epoch.
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -69,6 +91,13 @@ fn now_ms() -> i64 {
 /// Records when the stored access token dies, using the server's `expires_in`
 /// as the source of truth. Called whenever a fresh pair is written (login and
 /// refresh), so no JWT decoding or client-side clock guessing is needed.
+///
+/// # Arguments
+/// * `app` - The Tauri application handle used to access the auth store.
+/// * `expires_in` - The token lifetime in seconds, as returned by the server.
+///
+/// # Returns
+/// Returns nothing; the computed expiry timestamp is persisted in the store.
 pub fn store_access_token_expiry(app: &AppHandle, expires_in: i64) {
     if let Ok(store) = get_auth_store(app) {
         let expires_at = now_ms() + expires_in * 1000;
@@ -77,10 +106,6 @@ pub fn store_access_token_expiry(app: &AppHandle, expires_in: i64) {
     }
 }
 
-/// Returns the stored access token, opportunistically refreshing first when
-/// it is about to expire. A failed opportunistic refresh is deliberately
-/// non-fatal: the request goes out with the old token and the 401 path
-/// remains the backstop.
 /// Returns the stored access token, opportunistically refreshing first when
 /// it is about to expire. A failed opportunistic refresh is deliberately
 /// non-fatal: the request goes out with the old token and the 401 path
@@ -186,6 +211,9 @@ async fn post_json_bearer(
 /// * `body` - The parsed response body.
 /// * `expected_status` - The status code the caller required.
 ///
+/// # Returns
+/// `Ok(())` when the envelope is valid.
+///
 /// # Errors
 /// Returns the server's error message on a status mismatch or a
 /// `success: false` body.
@@ -206,6 +234,35 @@ fn check_envelope(status: u16, body: &Value, expected_status: u16) -> Result<(),
 }
 
 /// Sends a request to a public auth endpoint (signup, login). No bearer token.
+///
+/// Posts the payload, then validates the response against the server's
+/// standard success envelope before handing the parsed body back.
+///
+/// # Arguments
+/// * `endpoint` - The server path to post to, e.g. `/auth/signup`.
+/// * `payload` - The JSON body to send.
+/// * `expected_status` - The status code the caller requires on success.
+///
+/// # Returns
+/// The parsed JSON response body on success.
+///
+/// # Errors
+/// Returns an error when the request fails, the status does not match
+/// `expected_status`, or the envelope reports `success: false`.
+///
+/// # Example
+/// ```no_run
+/// async fn example() {
+///     let body = quorum_lib::common::make_auth_request(
+///         "/auth/login",
+///         &serde_json::json!({"username_or_email": "alice", "password": "secret"}),
+///         200,
+///     )
+///     .await
+///     .unwrap();
+///     println!("{body}");
+/// }
+/// ```
 pub async fn make_auth_request(
     endpoint: &str,
     payload: &Value,
@@ -222,6 +279,34 @@ pub async fn make_auth_request(
 /// the request is retried once with the new token. A 401 after that means the
 /// session is gone, so `auth:refresh-failed` is emitted for the frontend to
 /// clear state and route back to login.
+///
+/// # Arguments
+/// * `app` - The Tauri application handle used to access the auth store.
+/// * `endpoint` - The server path to post to.
+/// * `payload` - The JSON body to send.
+/// * `expected_status` - The status code the caller requires on success.
+///
+/// # Returns
+/// The parsed JSON response body on success.
+///
+/// # Errors
+/// Returns an error when no token is stored, the refresh fails, the request
+/// fails after one retry, or the envelope check rejects the response.
+///
+/// # Example
+/// ```no_run
+/// async fn example(app: tauri::AppHandle) {
+///     let body = quorum_lib::common::make_authed_request(
+///         &app,
+///         "/auth/me",
+///         &serde_json::json!({"fields": ["username"]}),
+///         200,
+///     )
+///     .await
+///     .unwrap();
+///     println!("{body}");
+/// }
+/// ```
 pub async fn make_authed_request(
     app: &AppHandle,
     endpoint: &str,
@@ -258,6 +343,25 @@ pub async fn make_authed_request(
 /// Guarded by `REFRESH_LOCK`: concurrent callers block, and once the lock is
 /// released the store already holds the rotated tokens, so latecomers simply
 /// read the new pair instead of triggering reuse detection.
+///
+/// # Arguments
+/// * `app` - The Tauri application handle used to access the auth store.
+///
+/// # Returns
+/// `Ok(())` once the store holds a fresh token pair.
+///
+/// # Errors
+/// Returns an error when no refresh token is stored, the refresh is rejected
+/// with 401, the envelope check fails, or the new tokens cannot be persisted.
+///
+/// # Example
+/// ```no_run
+/// async fn example(app: tauri::AppHandle) {
+///     quorum_lib::common::refresh_stored_tokens(&app)
+///         .await
+///         .unwrap();
+/// }
+/// ```
 pub async fn refresh_stored_tokens(app: &AppHandle) -> Result<(), String> {
     let _guard = REFRESH_LOCK.lock().await;
 
