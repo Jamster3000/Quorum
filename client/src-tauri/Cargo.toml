@@ -37,3 +37,6 @@ panic = "abort"
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2.5.5"
+
+[dev-dependencies]
+tauri = { version = "2.13", features = ["test"] }

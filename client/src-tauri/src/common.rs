@@ -406,3 +406,60 @@ pub async fn refresh_stored_tokens(app: &AppHandle) -> Result<(), String> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn matching_status_and_success_true_is_accepted() {
+        let body = json!({"success": true, "message": "ok"});
+        assert_eq!(check_envelope(200, &body, 200), Ok(()));
+    }
+
+    #[test]
+    fn wrong_status_returns_the_servers_message() {
+        let body = json!({"success": false, "message": "Invalid credentials"});
+        let err = check_envelope(401, &body, 200).unwrap_err();
+        assert_eq!(err, "Invalid credentials");
+    }
+
+    #[test]
+    fn wrong_status_without_a_message_falls_back_to_unknown_error() {
+        let body = json!({"success": false});
+        let err = check_envelope(500, &body, 200).unwrap_err();
+        assert_eq!(err, "Unknown error");
+    }
+
+    #[test]
+    fn success_false_body_is_rejected_even_with_the_expected_status() {
+        let body = json!({"success": false, "message": "Username taken"});
+        let err = check_envelope(201, &body, 201).unwrap_err();
+        assert_eq!(err, "Request failed: Username taken");
+    }
+
+    #[test]
+    fn missing_success_field_is_rejected() {
+        let body = json!({"message": "hello"});
+        assert!(check_envelope(200, &body, 200).is_err());
+    }
+
+    #[test]
+    fn now_ms_is_positive_and_monotonic_across_calls() {
+        let first = now_ms();
+        assert!(first > 0, "system clock is at or before the Unix epoch");
+        let second = now_ms();
+        assert!(second >= first);
+    }
+
+    #[test]
+    fn shared_client_is_created_once_and_reused() {
+        assert!(std::ptr::eq(get_client(), get_client()));
+    }
+
+    #[test]
+    fn hardcoded_server_url_matches_the_config_module() {
+        assert_eq!(SERVER_URL, crate::config::get_server_url());
+    }
+}
