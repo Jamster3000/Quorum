@@ -227,3 +227,90 @@ pub async fn login(app: tauri::AppHandle, payload: LoginPayload) -> Result<AuthS
 pub async fn refresh_token(app_handle: tauri::AppHandle) -> Result<(), String> {
     refresh_stored_tokens(&app_handle).await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app() -> tauri::AppHandle {
+        tauri::test::mock_app().handle().clone()
+    }
+
+    fn payload(username: &str, password: &str, confirm: &str) -> SignupPayload {
+        SignupPayload {
+            username: username.to_string(),
+            email: None,
+            password: password.to_string(),
+            confirm_password: confirm.to_string(),
+        }
+    }
+
+    #[test]
+    fn empty_username_is_rejected() {
+        let err = tauri::async_runtime::block_on(signup(
+            app(),
+            payload("", "Password123!", "Password123!"),
+        ))
+            .unwrap_err();
+        assert_eq!(err, "Username must be at least 1 character.");
+    }
+
+    #[test]
+    fn overly_long_username_is_rejected() {
+        let err = tauri::async_runtime::block_on(signup(
+            app(),
+            payload(&"a".repeat(19), "Password123!", "Password123!"),
+        ))
+            .unwrap_err();
+        assert!(err.contains("Username"), "unexpected error: {err}");
+    }
+
+    #[test]
+    fn invalid_email_is_rejected() {
+        let mut p = payload("alice", "Password123!", "Password123!");
+        p.email = Some("not-an-email".to_string());
+        let err = tauri::async_runtime::block_on(signup(app(), p)).unwrap_err();
+        assert_eq!(err, "Please enter a valid email address.");
+    }
+
+    #[test]
+    fn empty_password_is_rejected() {
+        let err = tauri::async_runtime::block_on(signup(
+            app(),
+            payload("alice", "", ""),
+        ))
+            .unwrap_err();
+        assert_eq!(err, "Password cannot be empty.");
+    }
+
+    #[test]
+    fn short_password_is_rejected() {
+        let err = tauri::async_runtime::block_on(signup(
+            app(),
+            payload("alice", "short", "short"),
+        ))
+            .unwrap_err();
+        assert_eq!(err, "Password must be at least 8 characters.");
+    }
+
+    #[test]
+    fn overly_long_password_is_rejected() {
+        let long = "a".repeat(129);
+        let err = tauri::async_runtime::block_on(signup(
+            app(),
+            payload("alice", &long, &long),
+        ))
+            .unwrap_err();
+        assert_eq!(err, "Password must be under 128 characters.");
+    }
+
+    #[test]
+    fn mismatched_password_confirmation_is_rejected() {
+        let err = tauri::async_runtime::block_on(signup(
+            app(),
+            payload("alice", "Password123!", "Different123!"),
+        ))
+            .unwrap_err();
+        assert_eq!(err, "Passwords do not match.");
+    }
+}

@@ -174,3 +174,44 @@ pub async fn get_performance_tier() -> Result<String, String> {
     cached.last_updated = Instant::now();
     Ok(tier.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tier_is_one_of_the_three_expected_values() {
+        let tier = tauri::async_runtime::block_on(get_performance_tier()).unwrap();
+        assert!(
+            tier == "high" || tier == "medium" || tier == "low",
+            "unexpected tier: {tier}"
+        );
+    }
+
+    #[test]
+    fn repeated_calls_within_the_cache_window_return_the_same_tier() {
+        let first = tauri::async_runtime::block_on(get_performance_tier()).unwrap();
+        let second = tauri::async_runtime::block_on(get_performance_tier()).unwrap();
+        assert_eq!(
+            first, second,
+            "a second call inside the 60s cache window should return the cached tier"
+        );
+    }
+
+    #[test]
+    fn cache_is_refreshed_after_a_forced_recompute() {
+        {
+            let mut cached = CACHED_TIER.lock().unwrap();
+            cached.last_updated = Instant::now() - Duration::from_secs(120);
+        }
+
+        let tier = tauri::async_runtime::block_on(get_performance_tier()).unwrap();
+
+        let cached = CACHED_TIER.lock().unwrap();
+        assert_eq!(cached.tier, tier, "cache should hold the recomputed tier");
+        assert!(
+            cached.last_updated.elapsed() < Duration::from_secs(5),
+            "cache timestamp should have been reset by the recompute"
+        );
+    }
+}
