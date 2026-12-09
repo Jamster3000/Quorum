@@ -1,5 +1,5 @@
 {
-  "extends": "./.svelte-kit/tsconfig.json",
+  "extends": "$app/tsconfig",
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -10,7 +10,7 @@
     "sourceMap": false,
     "strict": true,
     "moduleResolution": "bundler",
-    "types": [ "vite/client", "@sveltejs/kit" ]
+    "types": [ "$app/types", "vite/client", "@sveltejs/kit" ]
   },
   "include": [ "src/**/*.ts", "src/**/*.svelte" ],
   "exclude": [ "src/**/stories/**" ]

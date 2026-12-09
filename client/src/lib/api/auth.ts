@@ -1,4 +1,4 @@
-import type {LoginSuccess, SignupSuccess} from "$lib/types/auth";
+import type {LoginSuccess, SignupSuccess} from "#lib/types/auth.ts";
 import {invoke} from '@tauri-apps/api/core';
 
 export async function login(

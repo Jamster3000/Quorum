@@ -16,6 +16,14 @@
     "test:storybook": "vitest run --project=storybook"
   },
   "license": "AGPL-3.0",
+  "imports": {
+    "#lib/*": "./src/lib/*",
+    "#components/*": "./src/components/*",
+    "#utils/*": "./src/lib/utils/*",
+    "#stores/*": "./src/lib/stores/*",
+    "#types/*": "./src/lib/types/*",
+    "#api/*": "./src/lib/api/*"
+  },
   "dependencies": {
     "@hiseb/confetti": "^2.2.0",
     "@tabler/icons-svelte-runes": "^3.44.0",

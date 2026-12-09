@@ -2,7 +2,7 @@
  * Authentication token management.
  */
 
-import {getAuthStore} from '$lib/stores/authStore';
+import {getAuthStore} from '#lib/stores/authStore.ts';
 
 /**
  * Check if the user is currently logged in.

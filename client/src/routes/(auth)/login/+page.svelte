@@ -1,17 +1,17 @@
 <script lang="ts">
     import {page} from '$app/state';
     import {goto} from '$app/navigation';
-    import Alert from '$components/ui/Alert.svelte';
-    import Card from '$components/ui/Card.svelte';
-    import Input from '$components/ui/Input.svelte';
-    import Button from '$components/ui/Button.svelte';
+    import Alert from '#components/ui/Alert.svelte';
+    import Card from '#components/ui/Card.svelte';
+    import Input from '#components/ui/Input.svelte';
+    import Button from '#components/ui/Button.svelte';
     import {IconArrowLeft, IconHexagonFilled} from '@tabler/icons-svelte-runes';
-    import {setAuthStoreValues} from '$stores/authStore';
+    import {setAuthStoreValues} from '#stores/authStore.ts';
     import {onMount} from 'svelte';
-    import Dialog from '$components/ui/Popup.svelte';
-    import * as api from "$api/index";
-    import type {LoginSuccess} from "$types/auth";
-    import Auth from "$lib/utils/Auth.svelte";
+    import Dialog from '#components/ui/Popup.svelte';
+    import * as api from "#api/index.ts";
+    import type {LoginSuccess} from "#types/auth.ts";
+    import Auth from "#lib/utils/Auth.svelte";
 
     let username_or_email = '';
     let password = '';

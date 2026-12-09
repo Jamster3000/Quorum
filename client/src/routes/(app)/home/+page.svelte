@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { clearAuthStore } from '$lib/stores/authStore';
-  import Auth from '$lib/utils/Auth.svelte';
+    import {goto} from '$app/navigation';
+    import {clearAuthStore} from '#lib/stores/authStore.ts';
+    import Auth from '#lib/utils/Auth.svelte';
 
-  async function logout() {
+    async function logout() {
     await clearAuthStore();
     goto('/');
   }
