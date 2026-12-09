@@ -86,27 +86,27 @@
         border-radius: 6px;
         border: 2px solid var(--border-colour);
         background: var(--background-colour);
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         vertical-align: middle;
-        text-align: center;
-        line-height: 20px;
         transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
         position: relative;
-        overflow: hidden;
         box-sizing: border-box;
     }
 
     .box::before {
         content: '';
         position: absolute;
-        inset: 0;
+        inset: -2px;
         background: var(--primary-colour);
         transform: scale(0);
-        border-radius: 4px;
+        border-radius: 6px;
         transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .box.checked {
+        background: var(--primary-colour);
         border-color: var(--primary-colour);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-colour) 15%, transparent);
     }
