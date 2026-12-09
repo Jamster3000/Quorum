@@ -17,9 +17,8 @@
         id?: string;
     } = $props();
 
-    $: computedAriaLabel = ariaLabel || label || 'Checkbox';
-
-    $: errorId = `${id}-error`;
+    let computedAriaLabel = $derived(ariaLabel || label || 'Checkbox');
+    let errorId = $derived(`${id}-error`);
 </script>
 
 <div class="checkbox-field">

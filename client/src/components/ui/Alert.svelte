@@ -12,7 +12,7 @@
         show: boolean;
     } = $props();
 
-    $: alertClass = `alert ${type}`;
+    let alertClass = $derived(`alert ${type}`);
 </script>
 
 {#if show}

@@ -34,8 +34,8 @@
     let showPassword = false;
 
     const validTypes = ['text', 'password', 'email', 'hidden', 'number', 'search', 'tel', 'url'];
-    $: safeType = validTypes.includes(type) ? type : 'text';
-    $: inputType = password ? (showPassword ? 'text' : 'password') : safeType;
+    let safeType = $derived(validTypes.includes(type) ? type : 'text');
+    let inputType = $derived(password ? (showPassword ? 'text' : 'password') : safeType);
 </script>
 
 <div class="field">
