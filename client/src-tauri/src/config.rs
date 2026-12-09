@@ -13,6 +13,9 @@ static SERVER_URL: OnceLock<String> = OnceLock::new();
 ///
 /// Panics if called more than once, since a `OnceLock` can only be set a
 /// single time.
+///
+/// # Returns
+/// Nothing; the URL is stored in the process-wide `SERVER_URL`.
 pub fn init() {
     let url = "http://127.0.0.1:3000".to_string();
 
