@@ -39,3 +39,13 @@ pub fn init() {
 pub fn get_server_url() -> &'static str {
     "http://127.0.0.1:3000"
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn server_url_points_at_the_local_public_server() {
+        assert_eq!(get_server_url(), "http://127.0.0.1:3000");
+    }
+}
