@@ -10,7 +10,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_store::{Store, StoreExt};
 
-/// Lazily initialized shared HTTP client reused by every request.
+/// Lazily initialised shared HTTP client reused by every request.
 static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
 
 /// Serializes token refreshes so concurrent callers never race the rotation.
@@ -26,7 +26,7 @@ const AUTH_STORE_PATH: &str = ".auth.dat";
 /// opportunistically refresh it first.
 const PROACTIVE_REFRESH_MS: i64 = 30_000;
 
-/// Returns the lazily initialized shared `reqwest` client.
+/// Returns the lazily initialised shared `reqwest` client.
 #[allow(clippy::redundant_closure)]
 fn get_client() -> &'static reqwest::Client {
     CLIENT.get_or_init(|| reqwest::Client::new())

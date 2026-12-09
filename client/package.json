@@ -16,6 +16,14 @@
     "test:storybook": "vitest run --project=storybook"
   },
   "license": "AGPL-3.0",
+  "imports": {
+    "#lib/*": "./src/lib/*",
+    "#components/*": "./src/components/*",
+    "#utils/*": "./src/lib/utils/*",
+    "#stores/*": "./src/lib/stores/*",
+    "#types/*": "./src/lib/types/*",
+    "#api/*": "./src/lib/api/*"
+  },
   "dependencies": {
     "@hiseb/confetti": "^2.2.0",
     "@tabler/icons-svelte-runes": "^3.44.0",
@@ -31,10 +39,11 @@
     "@storybook/addon-docs": "^10.5.0",
     "@storybook/addon-svelte-csf": "^5.1.2",
     "@storybook/addon-vitest": "^10.5.0",
+    "@storybook/svelte": "^10.6.10",
     "@storybook/sveltekit": "^10.5.0",
-    "@sveltejs/adapter-static": "^3.0.6",
-    "@sveltejs/kit": "^2.9.0",
-    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/vite-plugin-svelte": "^7.0.0",
     "@tauri-apps/cli": "^2",
     "@vitest/browser-playwright": "^4.1.10",
     "@vitest/coverage-v8": "^4.1.10",
@@ -43,8 +52,11 @@
     "storybook": "^10.5.0",
     "svelte": "^5.0.0",
     "svelte-check": "^4.0.0",
-    "typescript": "~5.6.2",
-    "vite": "^6.0.3",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.0",
     "vitest": "^4.1.10"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
   }
 }

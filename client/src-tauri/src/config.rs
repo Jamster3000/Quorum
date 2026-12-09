@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 /// The base URL of the public Quorum server the client talks to.
 static SERVER_URL: OnceLock<String> = OnceLock::new();
 
-/// Initializes the SERVER_URL with a hardcoded value.
+/// Initialises the SERVER_URL with a hardcoded value.
 ///
 /// Must be called once at startup before any other configuration access.
 ///
@@ -21,7 +21,7 @@ pub fn init() {
 
 /// Gets the url of the public SERVER_URL
 ///
-/// Currently hardcoded -> Will need updating at later date.
+/// Currently, hardcoded -> Will need updating at later date.
 ///
 /// # Returns
 /// A static string slice representing the server URL.

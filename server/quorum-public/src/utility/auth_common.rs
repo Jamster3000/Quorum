@@ -9,11 +9,10 @@
 use crate::models::backup_code::EmailBackupCode;
 use argon2::{
     Algorithm, Argon2, Params, Version,
-    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
 use email_address::*;
 use rand::RngExt;
-use rand_core::OsRng;
 use sha2::{Digest, Sha256};
 use tokio::task::spawn_blocking;
 
@@ -119,10 +118,8 @@ pub fn get_argon2() -> Argon2<'static> {
 /// stall the tokio runtime's async workers.
 pub async fn hash(plaintext: String) -> Result<String, String> {
     spawn_blocking(move || {
-        let argon2 = get_argon2();
-        let salt = SaltString::generate(&mut OsRng);
-        argon2
-            .hash_password(plaintext.as_bytes(), &salt)
+        get_argon2()
+            .hash_password(plaintext.as_bytes())
             .map(|phc| phc.to_string())
             .map_err(|e| format!("Failed to hash: {}", e))
     })

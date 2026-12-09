@@ -53,15 +53,15 @@ fn keys_for(secret: &[u8]) -> Arc<JwtKeys> {
 
     let keys = Arc::new(JwtKeys {
         secret: secret.to_vec(),
-        encoding: EncodingKey::from_secret(secret),
-        decoding: DecodingKey::from_secret(secret),
+        encoding: EncodingKey::from_secret(secret).expect("Encoded secret key expected"),
+        decoding: DecodingKey::from_secret(secret).expect("Decoded secret key expected"),
     });
     *write = Some(Arc::clone(&keys));
     keys
 }
 
 /// The shared `Validation` profile for incoming tokens: default algorithms
-/// and expiry enforcement, initialized once.
+/// and expiry enforcement, initialised once.
 fn validation() -> &'static Validation {
     VALIDATION.get_or_init(Validation::default)
 }
@@ -78,13 +78,13 @@ fn validation() -> &'static Validation {
 ///
 /// # Returns
 /// * `Ok(String)` - The encoded JWT token string.
-/// * `Err(Box<dyn Error>)` - If token encoding fails or config is not initialized.
+/// * `Err(Box<dyn Error>)` - If token encoding fails or config is not initialised.
 ///
 /// # Errors
 /// Returns an error if:
 /// - JWT encoding fails (invalid secret or configuration)
 /// - The configured JWT secret is missing or invalid
-/// - Config has not been initialized via `Config::load()`
+/// - Config has not been initialised via `Config::load()`
 ///
 /// # Example
 /// ```rust,no_run
@@ -126,13 +126,13 @@ pub fn generate_access_token(user_id: &str, username: &str) -> Result<String, Bo
 ///
 /// # Returns
 /// * `Ok(String)` - The encoded JWT token string.
-/// * `Err(Box<dyn Error>)` - If token encoding fails or config is not initialized.
+/// * `Err(Box<dyn Error>)` - If token encoding fails or config is not initialised.
 ///
 /// # Errors
 /// Returns an error if:
 /// - JWT encoding fails (invalid secret or configuration)
 /// - The configured JWT secret is missing or invalid
-/// - Config has not been initialized via `Config::load()`
+/// - Config has not been initialised via `Config::load()`
 ///
 /// # Example
 /// ```rust,no_run
@@ -166,7 +166,7 @@ pub fn generate_refresh_token(user_id: &str, username: &str) -> Result<String, B
 ///
 /// Validates the token signature against the configured `JWT_SECRET` and checks expiration.
 /// Returns the decoded claims if the token is valid, allowing the caller to access the user ID
-/// and other claim data without re-parsing.
+/// and other claim data without reparsing.
 ///
 /// # Arguments
 /// * `token` - The encoded JWT token string to verify.
@@ -181,7 +181,7 @@ pub fn generate_refresh_token(user_id: &str, username: &str) -> Result<String, B
 /// - The signature does not match the configured secret
 /// - The token has expired
 /// - Required claims are missing
-/// - Config has not been initialized via `Config::load()`
+/// - Config has not been initialised via `Config::load()`
 ///
 /// # Example
 /// ```rust,no_run
@@ -256,7 +256,7 @@ mod tests {
         let token = encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(secret.as_bytes()),
+            &EncodingKey::from_secret(secret.as_ref()).unwrap(),
         )
         .unwrap();
         assert!(verify_token(&token).is_err());
@@ -278,7 +278,7 @@ mod tests {
         let forged = encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(b"attacker-secret"),
+            &EncodingKey::from_secret(b"attacker-secret".as_ref()).unwrap(),
         )
         .unwrap();
         assert!(verify_token(&forged).is_err());

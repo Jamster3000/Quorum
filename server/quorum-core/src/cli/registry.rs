@@ -83,7 +83,7 @@ macro_rules! cmd {
 /// * `name` - The full command name to look up, e.g. `server:shutdown`.
 ///
 /// # Returns
-/// Returns the matching `CommandDef`, or `None` if no command matches.
+/// The matching `CommandDef`, or `None` if no command matches.
 pub fn find<'c>(commands: &[&'c CommandDef], name: &str) -> Option<&'c CommandDef> {
     commands.iter().copied().find(|c| c.name == name)
 }
@@ -134,7 +134,7 @@ pub async fn dispatch(
 /// Prints an error message for unknown commands.
 ///
 /// # Arguments
-/// * `raw` - The raw command string that was not recognized.
+/// * `raw` - The raw command string that was not recognised.
 fn unknown(raw: &str) {
     println!(
         "{} {} {}",

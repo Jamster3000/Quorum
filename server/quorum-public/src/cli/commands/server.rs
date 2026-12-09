@@ -1,20 +1,20 @@
 //! CLI commands for the public server's database and schema management.
 //!
 //! Registers the `server:update-database` command, which re-runs the public
-//! server's schema definitions against an already-initialized database.
+//! server's schema definitions against an already-initialised database.
 
 use colored::Colorize;
 use quorum_core::cli::registry::CmdCtx;
 use quorum_core::db::{self as core_db, init::DB};
 use quorum_core::startup;
 
-/// Re-initializes the database schema.
+/// Re-initialises the database schema.
 ///
 /// Re-runs the schema definitions from initial.surql against the database.
 ///
 /// # Errors
 ///
-/// Returns an error when the schema initialization fails.
+/// Returns an error when the schema initialisation fails.
 ///
 /// # Arguments
 /// * `db` - A reference to the database connection.

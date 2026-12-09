@@ -45,7 +45,7 @@ impl User {
     ///
     /// # Returns
     /// A `UserResponse` with the ID rendered as a plain string.
-    pub fn to_response(self) -> UserResponse {
+    pub fn into_response(self) -> UserResponse {
         UserResponse {
             id: record_id_to_string(&self.id).unwrap_or_else(|_| format!("{:?}", self.id.key)),
             username: self.username,
@@ -74,7 +74,7 @@ mod tests {
             email_backup_codes: None,
         };
 
-        let response = user.to_response();
+        let response = user.into_response();
 
         assert_eq!(response.id, "alice");
         assert_eq!(response.username, "alice");

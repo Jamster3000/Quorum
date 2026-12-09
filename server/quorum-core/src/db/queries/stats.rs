@@ -1,7 +1,7 @@
-//! This file includse query functions for getting stats and information about the database
+//! This file includes query functions for getting stats and information about the database
 //!
 //! This file includes functions to retrieve various statistics and information about the database,
-//! such as the number of records in specific tables, the size of the database, and other relevant metrics. These functions are useful for monitoring and analyzing the performance and usage of the database.
+//! such as the number of records in specific tables, the size of the database, and other relevant metrics. These functions are useful for monitoring and analysing the performance and usage of the database.
 //!
 //! Table sizes are *estimates*: each table's byte size is extrapolated from the serialized
 //! length of a small bounded sample of rows, so the queries stay cheap (and memory-flat) no

@@ -233,7 +233,7 @@ pub async fn shutdown(ctx: CmdCtx) {
 /// > config:reload
 /// ```
 pub async fn reload(_ctx: CmdCtx) {
-    match crate::utility::config::Config::reload() {
+    match Config::reload() {
         Ok(_) => println!("{}", "  Config reloaded successfully.".green()),
         Err(e) => println!("{}", format!("  Failed to reload config: {}", e).red()),
     }
@@ -377,7 +377,7 @@ pub async fn confirm_and_delete(shutdown_tx: &tokio::sync::watch::Sender<bool>) 
 /// Returns an error when:
 /// - the passphrase is invalid,
 /// - the database directory cannot be deleted or recreated,
-/// - or schema initialization fails.
+/// - or schema initialisation fails.
 ///
 /// # Arguments
 /// * `passphrase` - The server passphrase, used to verify the caller's authority before performing the reset.

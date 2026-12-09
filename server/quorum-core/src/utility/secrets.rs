@@ -9,13 +9,11 @@ use crate::startup;
 use crate::utility::config_schema::SerializableConfig;
 use crate::utility::std::{press_enter_to_continue, typewriter_println};
 use aes_gcm::{
-    Aes256Gcm, Nonce,
-    aead::{Aead, AeadCore, KeyInit},
+    Aes256Gcm,
+    aead::{Aead, Generate, KeyInit, Nonce},
 };
 use colored::Colorize;
 use dialoguer::Password;
-use rand_core::OsRng;
-use rand_core::RngCore;
 use sha2::Digest;
 use std::{
     fs::{self, File},
@@ -30,9 +28,7 @@ use zxcvbn::{Score, zxcvbn};
 /// # Returns
 /// A 32-byte array suitable for use as a salt or secret seed.
 fn generate_random_bytes() -> [u8; 32] {
-    let mut bytes = [0u8; 32];
-    OsRng.fill_bytes(&mut bytes);
-    bytes
+    <[u8; 32]>::generate()
 }
 
 /// Path of the encrypted configuration file, relative to the working directory.
@@ -80,7 +76,7 @@ fn encrypt(data: &[u8], passphrase: &str) -> Result<Vec<u8>, String> {
     let salt = generate_random_bytes();
     let key = derive_key(passphrase, &salt);
     let cipher = Aes256Gcm::new_from_slice(&*key).unwrap();
-    let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
+    let nonce = Nonce::<Aes256Gcm>::generate();
     cipher
         .encrypt(&nonce, data)
         .map(|mut ciphertext| {
@@ -108,11 +104,11 @@ fn decrypt(encrypted_data: &[u8], passphrase: &str) -> Result<Vec<u8>, String> {
     let (salt_bytes, rest) = encrypted_data.split_at(32);
     let (nonce_bytes, ciphertext) = rest.split_at(12);
     let salt: [u8; 32] = salt_bytes.try_into().map_err(|_| "Invalid salt length")?;
-    let nonce = Nonce::from_slice(nonce_bytes);
+    let nonce = Nonce::<Aes256Gcm>::try_from(nonce_bytes).map_err(|_| "Invalid nonce length")?;
     let key = derive_key(passphrase, &salt);
     let cipher = Aes256Gcm::new_from_slice(&*key).unwrap();
     cipher
-        .decrypt(nonce, ciphertext)
+        .decrypt(&nonce, ciphertext)
         .map_err(|e| format!("Decryption failed: {}", e))
 }
 
@@ -364,7 +360,7 @@ pub fn verify_admin_credentials(
 ) -> Result<(), String> {
     use argon2::{
         Algorithm, Argon2, Params, Version,
-        password_hash::{PasswordHash, PasswordVerifier},
+        password_hash::{PasswordVerifier, phc::PasswordHash},
     };
 
     if username != stored_username {
