@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {getCurrentWindow} from '@tauri-apps/api/window';
+    import {getCurrentWindow, type Window} from '@tauri-apps/api/window';
     import {onMount} from 'svelte';
     import {
         IconCircleArrowLeft,
@@ -11,7 +11,7 @@
     } from '@tabler/icons-svelte-runes';
     import Button from '#components/ui/Button.svelte';
 
-    let appWindow: any;
+    let appWindow: Window | undefined = $state();
 
     onMount(() => {
         appWindow = getCurrentWindow();
@@ -20,11 +20,11 @@
 
 <div class="titlebar" data-tauri-drag-region>
     <div class="titlebar-title" data-tauri-drag-region>
-        <Button variant="transparent" iconOnly={true} on:click={() => window.history.back()} ariaLabel="Back Button">
+        <Button variant="transparent" iconOnly={true} onClick={() => window.history.back()} ariaLabel="Back Button">
             <IconCircleArrowLeft size={24} color="var(--text-colour)"/>
         </Button>
 
-        <Button variant="transparent" iconOnly={true} on:click={() => window.history.forward()}
+        <Button variant="transparent" iconOnly={true} onClick={() => window.history.forward()}
                 ariaLabel="Forward Button">
             <IconCircleArrowRight size={24} color="var(--text-colour)"/>
         </Button>
@@ -34,15 +34,15 @@
     </div>
 
     <div class="titlebar-controls">
-        <button class="minimise" type="button" on:click={() => appWindow.minimize()} aria-label="Minimise Button">
+        <button class="minimise" type="button" onclick={() => appWindow?.minimize()} aria-label="Minimise Button">
             <IconMinus size={16} color="white"/>
         </button>
 
-        <button class="maximise" type="button" on:click={() => appWindow.toggleMaximize()} aria-label="Maximise Button">
+        <button class="maximise" type="button" onclick={() => appWindow?.toggleMaximize()} aria-label="Maximise Button">
             <IconSquares size={16} color="white"/>
         </button>
 
-        <button class="close" type="button" aria-label="Close Button" on:click={() => appWindow.close()}>
+        <button class="close" type="button" aria-label="Close Button" onclick={() => appWindow?.close()}>
             <IconX size={16} color="white"/>
         </button>
     </div>
