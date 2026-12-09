@@ -23,7 +23,7 @@ use tokio::sync::watch;
 /// * `input` - A string slice that holds the command input.
 ///
 /// # Returns
-/// Returns `Some((name, raw_args))` such as `("db:table", "users, 2")`, or
+/// `Some((name, raw_args))` such as `("db:table", "users, 2")`, or
 /// `None` if the input is empty.
 fn parse(input: &str) -> Option<(String, &str)> {
     let trimmed = input.trim();
@@ -122,7 +122,7 @@ pub async fn spawn_cli(
 /// Uses the `AdminSession` built struct to determine if the current session is valid and has admin privileges.
 /// If not, it prints an error message and returns false, stopping the command from executing.
 ///
-/// The intention of this functionality is so that if someone was to have gotten unauthorised access to the actively running server
+/// The intention of this functionality is so that if someone was to have got unauthorised access to the actively running server
 /// and try to run a command, this safeguards against them running anything dangerous or destructive without first authenticating as an admin user.
 /// Which without the correct account information of the admin user, they are unable to do any serious harm.
 ///

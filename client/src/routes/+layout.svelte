@@ -3,10 +3,10 @@
     import {fade} from 'svelte/transition';
     import {page} from '$app/state';
     import {listen} from '@tauri-apps/api/event';
-    import {clearAuthStore} from '$lib/stores/authStore';
+    import {clearAuthStore} from '#lib/stores/authStore.ts';
     import {goto} from '$app/navigation';
     import {onMount} from 'svelte';
-    import Titlebar from '$components/app/Titlebar.svelte';
+    import Titlebar from '#components/app/Titlebar.svelte';
 
     onMount(() => {
         listen('auth:refresh-failed', async () => {

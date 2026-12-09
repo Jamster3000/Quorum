@@ -1,13 +1,13 @@
 <script lang="ts">
-    import Header from '$components/app/Header.svelte';
-    import Footer from '$components/app/Footer.svelte';
-    import Card from '$components/ui/Card.svelte';
-    import Input from '$components/ui/Input.svelte';
-    import Button from '$components/ui/Button.svelte';
-    import Alert from '$components/ui/Alert.svelte';
+    import Header from '#components/app/Header.svelte';
+    import Footer from '#components/app/Footer.svelte';
+    import Card from '#components/ui/Card.svelte';
+    import Input from '#components/ui/Input.svelte';
+    import Button from '#components/ui/Button.svelte';
+    import Alert from '#components/ui/Alert.svelte';
     import {IconHexagonFilled} from '@tabler/icons-svelte-runes';
     import confetti from "@hiseb/confetti";
-    import * as api from "$lib/api/index";
+    import * as api from "#lib/api/index.ts";
 
     let email = '';
     let message = '';

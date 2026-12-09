@@ -22,7 +22,7 @@ use surrealdb_types::{RecordId, RecordIdKey};
 /// rather than repeating the same string across multiple audit log entries.
 ///
 /// The `target_type_table` and `target_type_table_id` fields are used to reference a specific row in the database by searching the
-/// `target_type_table_id` inside of the `target_type_table` table. Due to how SurrealDB works, the database only needs that `RecordId`
+/// `target_type_table_id` inside the `target_type_table` table. Due to how SurrealDB works, the database only needs that `RecordId`
 /// as that includes both the table and id. `target_type_table` is only needed by this function to know what table `target_type_table_id` is pointing towards.
 ///
 /// # Arguments

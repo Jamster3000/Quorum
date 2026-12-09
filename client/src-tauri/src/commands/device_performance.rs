@@ -32,9 +32,9 @@ static CACHED_TIER: LazyLock<Arc<Mutex<CachedPerformanceTier>>> = LazyLock::new(
 /// This function has many uses but is ideal for tweaking settings or internal things to
 /// operate on the user's device more efficiently.
 ///
-/// This is dynamic in a way that, if a "high" rated device has low system resources available (such that a heavy operation could
-/// cause the device to freeze or "lag"), this function will not return "high" even though the device is capable of it.
-/// This is to ensure that the user has a good experience and does not have to deal with a "laggy" application due to quantity of resouces.
+/// This is dynamic in a way that, if a "high" rated device has low system resources available. For example, such that a heavy operation could
+/// cause the device to freeze or "lag". This function will not return "high" even though the device is capable of it.
+/// This is to ensure that the user has a good experience and does not have to deal with a "laggy" application due to quantity of resources.
 ///
 /// Below is what system information this function looks at
 /// - CPU Core count
@@ -42,6 +42,15 @@ static CACHED_TIER: LazyLock<Arc<Mutex<CachedPerformanceTier>>> = LazyLock::new(
 /// - Total RAM/memory
 /// - Used RAM/memory
 /// - System load (1-minute average)
+///
+/// # Errors
+///
+/// Returns an `Err` when the system information cannot be read from `sysinfo`.
+///
+/// # Panics
+///
+/// Panics if the tier cache mutex is poisoned by another thread panicking
+/// while holding it, or if the system reports no CPUs at all.
 ///
 /// # Returns
 /// - "high" if the device is capable of running heavy operations without lagging
@@ -64,7 +73,7 @@ pub async fn get_performance_tier() -> Result<String, String> {
         return Ok(cached.tier.clone());
     }
 
-    let mut system = System::new_all();
+    let mut system = System::new_all().map_err(|e| e.to_string())?;
     system.refresh_all();
 
     // CPU information
@@ -84,13 +93,16 @@ pub async fn get_performance_tier() -> Result<String, String> {
         0.0
     };
 
-    // System load (1-minute average)
-    let load_avg = System::load_average().one;
+    // System load (1-minute average). Returns Err on platforms without load
+    // averages (e.g. Windows), where it falls back to 0.0 (no load penalty).
+    let load_avg = System::load_average().map(|l| l.one).unwrap_or(0.0);
 
     //Components temperatures
-    let components = Components::new_with_refreshed_list();
+    // If the component list can't be read, treat it as no temperature data.
+    let components = Components::new_with_refreshed_list().ok();
     let max_cpu_temp = components
         .iter()
+        .flat_map(|c| c.iter())
         .filter(|c| c.label().to_lowercase().contains("cpu"))
         .filter_map(|c| c.temperature())
         .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))

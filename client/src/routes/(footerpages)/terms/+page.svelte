@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Header from '$components/app/Header.svelte';
-  import Footer from '$components/app/Footer.svelte';
-  import Card from '$components/ui/Card.svelte';
+  import Header from '#components/app/Header.svelte';
+  import Footer from '#components/app/Footer.svelte';
+  import Card from '#components/ui/Card.svelte';
 </script>
 
 <Header />

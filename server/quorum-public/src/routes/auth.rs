@@ -254,7 +254,7 @@ pub async fn signup(
         Json(SignupResponse {
             auth: AuthTokenResponse {
                 success: true,
-                user: Some(user.to_response()),
+                user: Some(user.into_response()),
                 tokens: Some(tokens),
                 message: "User created successfully".to_string(),
             },
@@ -320,7 +320,7 @@ pub async fn login(
         StatusCode::OK,
         Json(AuthTokenResponse {
             success: true,
-            user: Some(user.to_response()),
+            user: Some(user.into_response()),
             tokens: Some(tokens),
             message: "Login successful".to_string(),
         }),
@@ -797,7 +797,7 @@ pub async fn update_user_profile(
         StatusCode::OK,
         Json(AuthTokenResponse {
             success: true,
-            user: Some(user.to_response()),
+            user: Some(user.into_response()),
             tokens: None,
             message: "Profile updated successfully".to_string(),
         }),

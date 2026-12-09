@@ -1,14 +1,14 @@
 <script lang="ts">
     import {goto} from '$app/navigation';
-    import Alert from '$components/ui/Alert.svelte';
-    import Card from '$components/ui/Card.svelte';
-    import Input from '$components/ui/Input.svelte';
-    import Checkbox from '$components/ui/Checkbox.svelte';
-    import Button from '$components/ui/Button.svelte';
+    import Alert from '#components/ui/Alert.svelte';
+    import Card from '#components/ui/Card.svelte';
+    import Input from '#components/ui/Input.svelte';
+    import Checkbox from '#components/ui/Checkbox.svelte';
+    import Button from '#components/ui/Button.svelte';
     import {IconArrowLeft, IconHexagonFilled} from '@tabler/icons-svelte-runes';
-    import * as api from "$api/index";
-    import type {SignupSuccess} from "$types/auth";
-    import Auth from '$lib/utils/Auth.svelte';
+    import * as api from "#api/index.ts";
+    import type {SignupSuccess} from "#types/auth.ts";
+    import Auth from '#lib/utils/Auth.svelte';
 
     let username = '';
     let email = '';

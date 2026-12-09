@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { isLoggedIn } from '$lib/utils/auth';
-  import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
+    import {isLoggedIn} from '#lib/utils/auth.ts';
+    import {onMount} from 'svelte';
+    import {goto} from '$app/navigation';
 
-  export let redirectTo: string = '/home';
+    export let redirectTo: string = '/home';
   export let shouldBeLoggedIn: boolean = false;
   
   onMount(async () => {
