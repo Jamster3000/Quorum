@@ -32,9 +32,9 @@ static CACHED_TIER: LazyLock<Arc<Mutex<CachedPerformanceTier>>> = LazyLock::new(
 /// This function has many uses but is ideal for tweaking settings or internal things to
 /// operate on the user's device more efficiently.
 ///
-/// This is dynamic in a way that, if a "high" rated device has low system resources available (such that a heavy operation could
-/// cause the device to freeze or "lag"), this function will not return "high" even though the device is capable of it.
-/// This is to ensure that the user has a good experience and does not have to deal with a "laggy" application due to quantity of resouces.
+/// This is dynamic in a way that, if a "high" rated device has low system resources available. For example, such that a heavy operation could
+/// cause the device to freeze or "lag". This function will not return "high" even though the device is capable of it.
+/// This is to ensure that the user has a good experience and does not have to deal with a "laggy" application due to quantity of resources.
 ///
 /// Below is what system information this function looks at
 /// - CPU Core count

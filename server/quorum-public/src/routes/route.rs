@@ -29,7 +29,7 @@ use tower_http::set_header::SetResponseHeaderLayer;
 /// handlers that need it.
 ///
 /// # Arguments
-/// * `db` - The initialized database connection the router shares with its handlers.
+/// * `db` - The initialised database connection the router shares with its handlers.
 ///
 /// # Returns
 /// The fully configured `Router`, ready to be served with `axum::serve`.

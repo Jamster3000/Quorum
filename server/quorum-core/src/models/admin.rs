@@ -51,7 +51,7 @@ impl AdminSession {
     ///
     /// # Panics
     ///
-    /// Panics if `Config::get()` has not been initialized (misconfiguration).
+    /// Panics if `Config::get()` has not been initialised (misconfiguration).
     ///
     /// # Returns
     /// `true` when the session may run authenticated commands, `false` otherwise.

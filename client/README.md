@@ -34,7 +34,7 @@ Desktop, web, and mobile client built with **Tauri** and **Svelte**. Handles UI,
 ## 🔧 Configuration
 - **Tauri Config**: Modify `tauri.conf.json` to adjust app settings (e.g., window size, permissions).
 - **Svelte Config**: Update `svelte.config.js` for frontend-specific settings.
-- **Vite Config**: Adjust `vite.config.js` for bundling and optimization.
+- **Vite Config**: Adjust `vite.config.js` for bundling and optimisation.
 
 ---
 ## Dependencies

@@ -44,7 +44,7 @@ impl Config {
     /// passphrase is wrong, or the decrypted config fails to deserialize.
     ///
     /// # Returns
-    /// `Ok(())` once the global singleton has been initialized.
+    /// `Ok(())` once the global singleton has been initialised.
     pub fn load() -> Result<(), Box<dyn std::error::Error>> {
         if !Path::new(SECRETS_PATH).exists() && Path::new(SECRETS_BACKUP_PATH).exists() {
             let backup_data = std::fs::read(SECRETS_BACKUP_PATH)
@@ -94,7 +94,7 @@ impl Config {
     ///
     /// # Panics
     ///
-    /// Panics if `Config::load()` has not been called first (config not initialized).
+    /// Panics if `Config::load()` has not been called first (config not initialised).
     ///
     /// # Errors
     ///
@@ -151,7 +151,7 @@ impl Config {
     ///
     /// # Panics
     ///
-    /// Panics if `Config::load()` has not been called first (config not initialized).
+    /// Panics if `Config::load()` has not been called first (config not initialised).
     ///
     /// # Returns
     /// An atomic snapshot guard of the live `ConfigFields`.
@@ -221,7 +221,7 @@ impl Config {
         }
     }
 
-    /// Used in testing to setup config signleton.
+    /// Used in testing to set up config singleton.
     ///
     /// This skips the whole file handling, encryption, etc.
     /// STRICTLY intended for testing usage only.
@@ -246,7 +246,6 @@ impl Config {
     pub fn init_with_fields(fields: ConfigFields) {
         if let Some(existing) = CONFIG.get() {
             existing.store(Arc::new(fields));
-            return;
         } else {
             if CONFIG.set(ArcSwap::from_pointee(fields.clone())).is_err() {
                 CONFIG.get().unwrap().store(Arc::new(fields));

@@ -3549,7 +3549,6 @@ dependencies = [
  "dialoguer",
  "hex",
  "rand 0.10.4",
- "rand_core 0.10.1",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -3581,7 +3580,6 @@ dependencies = [
 name = "quorum-public"
 version = "0.1.0"
 dependencies = [
- "aes-gcm",
  "argon2 0.6.0",
  "axum",
  "chrono",

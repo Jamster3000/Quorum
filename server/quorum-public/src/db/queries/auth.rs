@@ -127,7 +127,7 @@ pub async fn delete_user_by_id(db: &DB, user_id: &str) -> Result<(), Box<dyn Err
     Ok(())
 }
 
-/// Get's user's data to allow them to be verified
+/// Gets user's data to allow them to be verified
 ///
 /// # Arguments
 /// * `db` - A reference to the database connection

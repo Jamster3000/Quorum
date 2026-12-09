@@ -171,7 +171,7 @@ export async function setAuthStoreValues(
  * @throws {Error} If the store operation fails (e.g., I/O error).
  * 
  * @example
- * ```typescript
+ * ```TypeScript
  * await clearAuthStore();
  * ```
  */
@@ -187,18 +187,18 @@ export async function clearAuthStore(): Promise<void> {
 }
 
 /**
- * Reinitialize the authentication store
+ * Reinitialise the authentication store
  * 
- * Reinitializes the authentication store by setting the store instance to null
+ * Reinitialized the authentication store by setting the store instance to null
  * and then loading the store from the file again. 
  * 
  * Loading the store in on most low-medium to high devices will cause 
- * an unnoticable delay. This is ideal for when the store needs to be cleared from memory and reloaded again.
+ * an unnoticeable delay. This is ideal for when the store needs to be cleared from memory and reloaded again.
  * 
- * @returns Promise<void> - Resolves when the store is successfully reinitialized.
+ * @returns Promise<void> - Resolves when the store is successfully reinitialised.
  * 
  * @example
- * ```typescript
+ * ```TypeScript
  * await reinitializeAuthStore();
  * ```
  */

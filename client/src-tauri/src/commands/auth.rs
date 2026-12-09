@@ -127,7 +127,7 @@ pub async fn signup(
             "password": &payload.password,
         })
     };
-    // "The unexamined life is not worth living." - Socrates. Yeah this block of code took me way more than i'd like to admit. First easter egg! cheers Jamie
+    // "The unexamined life is not worth living." - Socrates. Yeah, this block of code took me way more than I'd like to admit. First Easter egg! cheers Jamie
     let auth_response = make_auth_request("/auth/signup", &new_payload, 201).await?;
 
     let backup_codes = auth_response["backup_codes"].as_array().map(|codes| {
