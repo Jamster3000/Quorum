@@ -1,18 +1,12 @@
 <script lang="ts">
-    import {IconAlertCircle, IconCheck, IconInfoCircle} from '@tabler/icons-svelte-runes';
-    import {fade, slide} from 'svelte/transition';
+  import {IconAlertCircle, IconCheck, IconInfoCircle} from '@tabler/icons-svelte-runes';
+  import {fade, slide} from 'svelte/transition';
 
-    let {
-        type = 'error',
-        message = '',
-        show = false
-    }: {
-        type?: 'error' | 'success' | 'info' | 'warning';
-        message: string;
-        show: boolean;
-    } = $props();
+  export let type: 'error' | 'success' | 'info' | 'warning' = 'error';
+    export let message: string = '';
+    export let show: boolean = false;
 
-    let alertClass = $derived(`alert ${type}`);
+    $: alertClass = `alert ${type}`;
 </script>
 
 {#if show}
