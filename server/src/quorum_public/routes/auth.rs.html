@@ -254,7 +254,7 @@
 <a href=#254 id=254 data-nosnippet>254</a>        Json(SignupResponse {
 <a href=#255 id=255 data-nosnippet>255</a>            auth: AuthTokenResponse {
 <a href=#256 id=256 data-nosnippet>256</a>                success: <span class="bool-val">true</span>,
-<a href=#257 id=257 data-nosnippet>257</a>                user: <span class="prelude-val">Some</span>(user.to_response()),
+<a href=#257 id=257 data-nosnippet>257</a>                user: <span class="prelude-val">Some</span>(user.into_response()),
 <a href=#258 id=258 data-nosnippet>258</a>                tokens: <span class="prelude-val">Some</span>(tokens),
 <a href=#259 id=259 data-nosnippet>259</a>                message: <span class="string">"User created successfully"</span>.to_string(),
 <a href=#260 id=260 data-nosnippet>260</a>            },
@@ -320,7 +320,7 @@
 <a href=#320 id=320 data-nosnippet>320</a>        StatusCode::OK,
 <a href=#321 id=321 data-nosnippet>321</a>        Json(AuthTokenResponse {
 <a href=#322 id=322 data-nosnippet>322</a>            success: <span class="bool-val">true</span>,
-<a href=#323 id=323 data-nosnippet>323</a>            user: <span class="prelude-val">Some</span>(user.to_response()),
+<a href=#323 id=323 data-nosnippet>323</a>            user: <span class="prelude-val">Some</span>(user.into_response()),
 <a href=#324 id=324 data-nosnippet>324</a>            tokens: <span class="prelude-val">Some</span>(tokens),
 <a href=#325 id=325 data-nosnippet>325</a>            message: <span class="string">"Login successful"</span>.to_string(),
 <a href=#326 id=326 data-nosnippet>326</a>        }),
@@ -797,7 +797,7 @@
 <a href=#797 id=797 data-nosnippet>797</a>        StatusCode::OK,
 <a href=#798 id=798 data-nosnippet>798</a>        Json(AuthTokenResponse {
 <a href=#799 id=799 data-nosnippet>799</a>            success: <span class="bool-val">true</span>,
-<a href=#800 id=800 data-nosnippet>800</a>            user: <span class="prelude-val">Some</span>(user.to_response()),
+<a href=#800 id=800 data-nosnippet>800</a>            user: <span class="prelude-val">Some</span>(user.into_response()),
 <a href=#801 id=801 data-nosnippet>801</a>            tokens: <span class="prelude-val">None</span>,
 <a href=#802 id=802 data-nosnippet>802</a>            message: <span class="string">"Profile updated successfully"</span>.to_string(),
 <a href=#803 id=803 data-nosnippet>803</a>        }),

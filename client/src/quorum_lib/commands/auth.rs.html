@@ -9,7 +9,7 @@
 <a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span>serde_json::json;
 <a href=#10 id=10 data-nosnippet>10</a>
 <a href=#11 id=11 data-nosnippet>11</a><span class="doccomment">/// Tokens and identity details returned to the frontend after a successful login.
-<a href=#12 id=12 data-nosnippet>12</a></span><span class="attr">#[derive(Serialize)]
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="attr">#[derive(Serialize, Debug)]
 <a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">pub struct </span>AuthSuccess {
 <a href=#14 id=14 data-nosnippet>14</a>    <span class="doccomment">/// The access token to send as a Bearer credential on protected requests.
 <a href=#15 id=15 data-nosnippet>15</a>    </span><span class="kw">pub </span>access_token: String,
@@ -22,7 +22,7 @@
 <a href=#22 id=22 data-nosnippet>22</a>}
 <a href=#23 id=23 data-nosnippet>23</a>
 <a href=#24 id=24 data-nosnippet>24</a><span class="doccomment">/// Result of a successful signup, returned to the frontend.
-<a href=#25 id=25 data-nosnippet>25</a></span><span class="attr">#[derive(Serialize)]
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="attr">#[derive(Serialize, Debug)]
 <a href=#26 id=26 data-nosnippet>26</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
 <a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub struct </span>SignupSuccess {
 <a href=#28 id=28 data-nosnippet>28</a>    <span class="doccomment">/// Human-readable confirmation message.
@@ -75,8 +75,8 @@
 <a href=#75 id=75 data-nosnippet>75</a>/// Returns an error message when validation fails, or when the server rejects
 <a href=#76 id=76 data-nosnippet>76</a>/// the signup (duplicate username/email, server error).
 <a href=#77 id=77 data-nosnippet>77</a></span><span class="attr">#[tauri::command]
-<a href=#78 id=78 data-nosnippet>78</a></span><span class="kw">pub async fn </span>signup(
-<a href=#79 id=79 data-nosnippet>79</a>    _app: tauri::AppHandle,
+<a href=#78 id=78 data-nosnippet>78</a></span><span class="kw">pub async fn </span>signup&lt;R: tauri::Runtime&gt;(
+<a href=#79 id=79 data-nosnippet>79</a>    _app: tauri::AppHandle&lt;R&gt;,
 <a href=#80 id=80 data-nosnippet>80</a>    payload: SignupPayload,
 <a href=#81 id=81 data-nosnippet>81</a>) -&gt; <span class="prelude-ty">Result</span>&lt;SignupSuccess, String&gt; {
 <a href=#82 id=82 data-nosnippet>82</a>    <span class="kw">if </span>payload.username.is_empty() {
@@ -127,7 +127,7 @@
 <a href=#127 id=127 data-nosnippet>127</a>            <span class="string">"password"</span>: <span class="kw-2">&amp;</span>payload.password,
 <a href=#128 id=128 data-nosnippet>128</a>        })
 <a href=#129 id=129 data-nosnippet>129</a>    };
-<a href=#130 id=130 data-nosnippet>130</a>    <span class="comment">// "The unexamined life is not worth living." - Socrates. Yeah this block of code took me way more than i'd like to admit. First easter egg! cheers Jamie
+<a href=#130 id=130 data-nosnippet>130</a>    <span class="comment">// "The unexamined life is not worth living." - Socrates. Yeah, this block of code took me way more than I'd like to admit. First Easter egg! cheers Jamie
 <a href=#131 id=131 data-nosnippet>131</a>    </span><span class="kw">let </span>auth_response = make_auth_request(<span class="string">"/auth/signup"</span>, <span class="kw-2">&amp;</span>new_payload, <span class="number">201</span>).<span class="kw">await</span><span class="question-mark">?</span>;
 <a href=#132 id=132 data-nosnippet>132</a>
 <a href=#133 id=133 data-nosnippet>133</a>    <span class="kw">let </span>backup_codes = auth_response[<span class="string">"backup_codes"</span>].as_array().map(|codes| {
@@ -227,4 +227,82 @@
 <a href=#227 id=227 data-nosnippet>227</a></span><span class="kw">pub async fn </span>refresh_token(app_handle: tauri::AppHandle) -&gt; <span class="prelude-ty">Result</span>&lt;(), String&gt; {
 <a href=#228 id=228 data-nosnippet>228</a>    refresh_stored_tokens(<span class="kw-2">&amp;</span>app_handle).<span class="kw">await
 <a href=#229 id=229 data-nosnippet>229</a></span>}
+<a href=#230 id=230 data-nosnippet>230</a>
+<a href=#231 id=231 data-nosnippet>231</a><span class="attr">#[cfg(test)]
+<a href=#232 id=232 data-nosnippet>232</a></span><span class="kw">mod </span>tests {
+<a href=#233 id=233 data-nosnippet>233</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#234 id=234 data-nosnippet>234</a>
+<a href=#235 id=235 data-nosnippet>235</a>    <span class="kw">fn </span>app() -&gt; tauri::AppHandle&lt;tauri::test::MockRuntime&gt; {
+<a href=#236 id=236 data-nosnippet>236</a>        tauri::test::mock_app().handle().clone()
+<a href=#237 id=237 data-nosnippet>237</a>    }
+<a href=#238 id=238 data-nosnippet>238</a>
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="kw">fn </span>payload(username: <span class="kw-2">&amp;</span>str, password: <span class="kw-2">&amp;</span>str, confirm: <span class="kw-2">&amp;</span>str) -&gt; SignupPayload {
+<a href=#240 id=240 data-nosnippet>240</a>        SignupPayload {
+<a href=#241 id=241 data-nosnippet>241</a>            username: username.to_string(),
+<a href=#242 id=242 data-nosnippet>242</a>            email: <span class="prelude-val">None</span>,
+<a href=#243 id=243 data-nosnippet>243</a>            password: password.to_string(),
+<a href=#244 id=244 data-nosnippet>244</a>            confirm_password: confirm.to_string(),
+<a href=#245 id=245 data-nosnippet>245</a>        }
+<a href=#246 id=246 data-nosnippet>246</a>    }
+<a href=#247 id=247 data-nosnippet>247</a>
+<a href=#248 id=248 data-nosnippet>248</a>    <span class="attr">#[test]
+<a href=#249 id=249 data-nosnippet>249</a>    </span><span class="kw">fn </span>empty_username_is_rejected() {
+<a href=#250 id=250 data-nosnippet>250</a>        <span class="kw">let </span>err = tauri::async_runtime::block_on(signup(
+<a href=#251 id=251 data-nosnippet>251</a>            app(),
+<a href=#252 id=252 data-nosnippet>252</a>            payload(<span class="string">""</span>, <span class="string">"Password123!"</span>, <span class="string">"Password123!"</span>),
+<a href=#253 id=253 data-nosnippet>253</a>        ))
+<a href=#254 id=254 data-nosnippet>254</a>        .unwrap_err();
+<a href=#255 id=255 data-nosnippet>255</a>        <span class="macro">assert_eq!</span>(err, <span class="string">"Username must be at least 1 character."</span>);
+<a href=#256 id=256 data-nosnippet>256</a>    }
+<a href=#257 id=257 data-nosnippet>257</a>
+<a href=#258 id=258 data-nosnippet>258</a>    <span class="attr">#[test]
+<a href=#259 id=259 data-nosnippet>259</a>    </span><span class="kw">fn </span>overly_long_username_is_rejected() {
+<a href=#260 id=260 data-nosnippet>260</a>        <span class="kw">let </span>err = tauri::async_runtime::block_on(signup(
+<a href=#261 id=261 data-nosnippet>261</a>            app(),
+<a href=#262 id=262 data-nosnippet>262</a>            payload(<span class="kw-2">&amp;</span><span class="string">"a"</span>.repeat(<span class="number">19</span>), <span class="string">"Password123!"</span>, <span class="string">"Password123!"</span>),
+<a href=#263 id=263 data-nosnippet>263</a>        ))
+<a href=#264 id=264 data-nosnippet>264</a>        .unwrap_err();
+<a href=#265 id=265 data-nosnippet>265</a>        <span class="macro">assert!</span>(err.contains(<span class="string">"Username"</span>), <span class="string">"unexpected error: {err}"</span>);
+<a href=#266 id=266 data-nosnippet>266</a>    }
+<a href=#267 id=267 data-nosnippet>267</a>
+<a href=#268 id=268 data-nosnippet>268</a>    <span class="attr">#[test]
+<a href=#269 id=269 data-nosnippet>269</a>    </span><span class="kw">fn </span>invalid_email_is_rejected() {
+<a href=#270 id=270 data-nosnippet>270</a>        <span class="kw">let </span><span class="kw-2">mut </span>p = payload(<span class="string">"alice"</span>, <span class="string">"Password123!"</span>, <span class="string">"Password123!"</span>);
+<a href=#271 id=271 data-nosnippet>271</a>        p.email = <span class="prelude-val">Some</span>(<span class="string">"not-an-email"</span>.to_string());
+<a href=#272 id=272 data-nosnippet>272</a>        <span class="kw">let </span>err = tauri::async_runtime::block_on(signup(app(), p)).unwrap_err();
+<a href=#273 id=273 data-nosnippet>273</a>        <span class="macro">assert_eq!</span>(err, <span class="string">"Please enter a valid email address."</span>);
+<a href=#274 id=274 data-nosnippet>274</a>    }
+<a href=#275 id=275 data-nosnippet>275</a>
+<a href=#276 id=276 data-nosnippet>276</a>    <span class="attr">#[test]
+<a href=#277 id=277 data-nosnippet>277</a>    </span><span class="kw">fn </span>empty_password_is_rejected() {
+<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>err =
+<a href=#279 id=279 data-nosnippet>279</a>            tauri::async_runtime::block_on(signup(app(), payload(<span class="string">"alice"</span>, <span class="string">""</span>, <span class="string">""</span>))).unwrap_err();
+<a href=#280 id=280 data-nosnippet>280</a>        <span class="macro">assert_eq!</span>(err, <span class="string">"Password cannot be empty."</span>);
+<a href=#281 id=281 data-nosnippet>281</a>    }
+<a href=#282 id=282 data-nosnippet>282</a>
+<a href=#283 id=283 data-nosnippet>283</a>    <span class="attr">#[test]
+<a href=#284 id=284 data-nosnippet>284</a>    </span><span class="kw">fn </span>short_password_is_rejected() {
+<a href=#285 id=285 data-nosnippet>285</a>        <span class="kw">let </span>err = tauri::async_runtime::block_on(signup(app(), payload(<span class="string">"alice"</span>, <span class="string">"short"</span>, <span class="string">"short"</span>)))
+<a href=#286 id=286 data-nosnippet>286</a>            .unwrap_err();
+<a href=#287 id=287 data-nosnippet>287</a>        <span class="macro">assert_eq!</span>(err, <span class="string">"Password must be at least 8 characters."</span>);
+<a href=#288 id=288 data-nosnippet>288</a>    }
+<a href=#289 id=289 data-nosnippet>289</a>
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="attr">#[test]
+<a href=#291 id=291 data-nosnippet>291</a>    </span><span class="kw">fn </span>overly_long_password_is_rejected() {
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="kw">let </span>long = <span class="string">"a"</span>.repeat(<span class="number">129</span>);
+<a href=#293 id=293 data-nosnippet>293</a>        <span class="kw">let </span>err = tauri::async_runtime::block_on(signup(app(), payload(<span class="string">"alice"</span>, <span class="kw-2">&amp;</span>long, <span class="kw-2">&amp;</span>long)))
+<a href=#294 id=294 data-nosnippet>294</a>            .unwrap_err();
+<a href=#295 id=295 data-nosnippet>295</a>        <span class="macro">assert_eq!</span>(err, <span class="string">"Password must be under 128 characters."</span>);
+<a href=#296 id=296 data-nosnippet>296</a>    }
+<a href=#297 id=297 data-nosnippet>297</a>
+<a href=#298 id=298 data-nosnippet>298</a>    <span class="attr">#[test]
+<a href=#299 id=299 data-nosnippet>299</a>    </span><span class="kw">fn </span>mismatched_password_confirmation_is_rejected() {
+<a href=#300 id=300 data-nosnippet>300</a>        <span class="kw">let </span>err = tauri::async_runtime::block_on(signup(
+<a href=#301 id=301 data-nosnippet>301</a>            app(),
+<a href=#302 id=302 data-nosnippet>302</a>            payload(<span class="string">"alice"</span>, <span class="string">"Password123!"</span>, <span class="string">"Different123!"</span>),
+<a href=#303 id=303 data-nosnippet>303</a>        ))
+<a href=#304 id=304 data-nosnippet>304</a>        .unwrap_err();
+<a href=#305 id=305 data-nosnippet>305</a>        <span class="macro">assert_eq!</span>(err, <span class="string">"Passwords do not match."</span>);
+<a href=#306 id=306 data-nosnippet>306</a>    }
+<a href=#307 id=307 data-nosnippet>307</a>}
 </code></pre></div></section></main></body></html>

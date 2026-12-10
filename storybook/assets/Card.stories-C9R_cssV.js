@@ -1,0 +1,11 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Bt as t,J as n,K as r,Nt as i,Pt as a,a as o,at as s,c,ct as l,nt as u,rt as d,t as f}from"./client-TkAokmxS.js";import{a as p,i as m,n as h,r as g,t as _}from"./create-runtime-stories-BQaaHda1.js";import{n as v,t as y}from"./Card-DDdZIdZw.js";function b(e,t){a(t,!1),c();var n=T(),o=s(n);C(o,{name:`Width`,args:{width:`50%`},get template(){return x},parameters:{__svelteCsf:{rawCode:`<Card {...args}>
+    <p>This component is a card</p>
+</Card>`}}});var u=l(o,2);C(u,{name:`Auto Width`,args:{width:`auto`},get template(){return x},parameters:{__svelteCsf:{rawCode:`<Card {...args}>
+    <p>This component is a card</p>
+</Card>`}}});var d=l(u,2);C(d,{name:`Gradient variant`,args:{variant:`gradient`},get template(){return x},parameters:{__svelteCsf:{rawCode:`<Card {...args}>
+    <p>This component is a card</p>
+</Card>`}}});var f=l(d,2);C(f,{name:`Extra Large Padding`,args:{padding:`xlarge`},get template(){return x},parameters:{__svelteCsf:{rawCode:`<Card {...args}>
+    <p>This component is a card</p>
+</Card>`}}});var p=l(f,2);C(p,{name:`Left aligned Content`,args:{center:!1},get template(){return x},parameters:{__svelteCsf:{rawCode:`<Card {...args}>
+    <p>This component is a card</p>
+</Card>`}}}),r(e,n),i()}var x,S,C,w,T,E,D,O,k,A,j,M;function N(){return(N=e((()=>{d(),u(),p(),m(),v(),f(),h(),x=(e,n=t)=>{y(e,o(n,{children:(e,t)=>{var n=w();r(e,n)},$$slots:{default:!0}}))},S={title:`UI/Card`,tags:[`autodocs`],component:y},{Story:C}=g(S),w=n(`<p>This component is a card</p>`),T=n(`<!> <!> <!> <!> <!>`,1),b.__docgen={data:[],name:`Card.stories.svelte`},E=_(b,S),D=[`Width`,`AutoWidth`,`GradientVariant`,`ExtraLargePadding`,`LeftAlignedContent`],O={...E.Width,tags:[`svelte-csf-v5`]},k={...E.AutoWidth,tags:[`svelte-csf-v5`]},A={...E.GradientVariant,tags:[`svelte-csf-v5`]},j={...E.ExtraLargePadding,tags:[`svelte-csf-v5`]},M={...E.LeftAlignedContent,tags:[`svelte-csf-v5`]}})))()}N();export{k as AutoWidth,j as ExtraLargePadding,A as GradientVariant,M as LeftAlignedContent,O as Width,D as __namedExportsOrder,S as default};

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Ft as t,I as n}from"./client-TkAokmxS.js";async function r(...e){let t=new CustomEvent(`storybook:goto`,{detail:e});window.dispatchEvent(t)}function i(e){t(`after-navigate-args`,e)}function a(){return(a=e((()=>{n()})))()}export{a as n,i as r,r as t};

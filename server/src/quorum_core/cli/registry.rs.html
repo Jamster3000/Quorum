@@ -83,7 +83,7 @@
 <a href=#83 id=83 data-nosnippet>83</a>/// * `name` - The full command name to look up, e.g. `server:shutdown`.
 <a href=#84 id=84 data-nosnippet>84</a>///
 <a href=#85 id=85 data-nosnippet>85</a>/// # Returns
-<a href=#86 id=86 data-nosnippet>86</a>/// Returns the matching `CommandDef`, or `None` if no command matches.
+<a href=#86 id=86 data-nosnippet>86</a>/// The matching `CommandDef`, or `None` if no command matches.
 <a href=#87 id=87 data-nosnippet>87</a></span><span class="kw">pub fn </span>find&lt;<span class="lifetime">'c</span>&gt;(commands: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span><span class="lifetime">'c </span>CommandDef], name: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'c </span>CommandDef&gt; {
 <a href=#88 id=88 data-nosnippet>88</a>    commands.iter().copied().find(|c| c.name == name)
 <a href=#89 id=89 data-nosnippet>89</a>}
@@ -134,7 +134,7 @@
 <a href=#134 id=134 data-nosnippet>134</a><span class="doccomment">/// Prints an error message for unknown commands.
 <a href=#135 id=135 data-nosnippet>135</a>///
 <a href=#136 id=136 data-nosnippet>136</a>/// # Arguments
-<a href=#137 id=137 data-nosnippet>137</a>/// * `raw` - The raw command string that was not recognized.
+<a href=#137 id=137 data-nosnippet>137</a>/// * `raw` - The raw command string that was not recognised.
 <a href=#138 id=138 data-nosnippet>138</a></span><span class="kw">fn </span>unknown(raw: <span class="kw-2">&amp;</span>str) {
 <a href=#139 id=139 data-nosnippet>139</a>    <span class="macro">println!</span>(
 <a href=#140 id=140 data-nosnippet>140</a>        <span class="string">"{} {} {}"</span>,

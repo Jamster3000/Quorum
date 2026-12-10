@@ -7,7 +7,7 @@ of things that happen on the server (be it directly in the server or through API
 <p>The <code>action</code> field in <code>AuditEvent</code> uses normalisation, so repeated <code>action</code> strings are instead referenced in the <code>audit_action_type</code> table,
 rather than repeating the same string across multiple audit log entries.</p>
 <p>The <code>target_type_table</code> and <code>target_type_table_id</code> fields are used to reference a specific row in the database by searching the
-<code>target_type_table_id</code> inside of the <code>target_type_table</code> table. Due to how SurrealDB works, the database only needs that <code>RecordId</code>
+<code>target_type_table_id</code> inside the <code>target_type_table</code> table. Due to how SurrealDB works, the database only needs that <code>RecordId</code>
 as that includes both the table and id. <code>target_type_table</code> is only needed by this function to know what table <code>target_type_table_id</code> is pointing towards.</p>
 <h2 id="arguments"><a class="doc-anchor" href="#arguments">§</a>Arguments</h2>
 <ul>

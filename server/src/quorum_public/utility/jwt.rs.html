@@ -53,15 +53,15 @@
 <a href=#53 id=53 data-nosnippet>53</a>
 <a href=#54 id=54 data-nosnippet>54</a>    <span class="kw">let </span>keys = Arc::new(JwtKeys {
 <a href=#55 id=55 data-nosnippet>55</a>        secret: secret.to_vec(),
-<a href=#56 id=56 data-nosnippet>56</a>        encoding: EncodingKey::from_secret(secret),
-<a href=#57 id=57 data-nosnippet>57</a>        decoding: DecodingKey::from_secret(secret),
+<a href=#56 id=56 data-nosnippet>56</a>        encoding: EncodingKey::from_secret(secret).expect(<span class="string">"Encoded secret key expected"</span>),
+<a href=#57 id=57 data-nosnippet>57</a>        decoding: DecodingKey::from_secret(secret).expect(<span class="string">"Decoded secret key expected"</span>),
 <a href=#58 id=58 data-nosnippet>58</a>    });
 <a href=#59 id=59 data-nosnippet>59</a>    <span class="kw-2">*</span>write = <span class="prelude-val">Some</span>(Arc::clone(<span class="kw-2">&amp;</span>keys));
 <a href=#60 id=60 data-nosnippet>60</a>    keys
 <a href=#61 id=61 data-nosnippet>61</a>}
 <a href=#62 id=62 data-nosnippet>62</a>
 <a href=#63 id=63 data-nosnippet>63</a><span class="doccomment">/// The shared `Validation` profile for incoming tokens: default algorithms
-<a href=#64 id=64 data-nosnippet>64</a>/// and expiry enforcement, initialized once.
+<a href=#64 id=64 data-nosnippet>64</a>/// and expiry enforcement, initialised once.
 <a href=#65 id=65 data-nosnippet>65</a></span><span class="kw">fn </span>validation() -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'static </span>Validation {
 <a href=#66 id=66 data-nosnippet>66</a>    VALIDATION.get_or_init(Validation::default)
 <a href=#67 id=67 data-nosnippet>67</a>}
@@ -78,13 +78,13 @@
 <a href=#78 id=78 data-nosnippet>78</a>///
 <a href=#79 id=79 data-nosnippet>79</a>/// # Returns
 <a href=#80 id=80 data-nosnippet>80</a>/// * `Ok(String)` - The encoded JWT token string.
-<a href=#81 id=81 data-nosnippet>81</a>/// * `Err(Box&lt;dyn Error&gt;)` - If token encoding fails or config is not initialized.
+<a href=#81 id=81 data-nosnippet>81</a>/// * `Err(Box&lt;dyn Error&gt;)` - If token encoding fails or config is not initialised.
 <a href=#82 id=82 data-nosnippet>82</a>///
 <a href=#83 id=83 data-nosnippet>83</a>/// # Errors
 <a href=#84 id=84 data-nosnippet>84</a>/// Returns an error if:
 <a href=#85 id=85 data-nosnippet>85</a>/// - JWT encoding fails (invalid secret or configuration)
 <a href=#86 id=86 data-nosnippet>86</a>/// - The configured JWT secret is missing or invalid
-<a href=#87 id=87 data-nosnippet>87</a>/// - Config has not been initialized via `Config::load()`
+<a href=#87 id=87 data-nosnippet>87</a>/// - Config has not been initialised via `Config::load()`
 <a href=#88 id=88 data-nosnippet>88</a>///
 <a href=#89 id=89 data-nosnippet>89</a>/// # Example
 <a href=#90 id=90 data-nosnippet>90</a>/// ```rust,no_run
@@ -126,13 +126,13 @@
 <a href=#126 id=126 data-nosnippet>126</a>///
 <a href=#127 id=127 data-nosnippet>127</a>/// # Returns
 <a href=#128 id=128 data-nosnippet>128</a>/// * `Ok(String)` - The encoded JWT token string.
-<a href=#129 id=129 data-nosnippet>129</a>/// * `Err(Box&lt;dyn Error&gt;)` - If token encoding fails or config is not initialized.
+<a href=#129 id=129 data-nosnippet>129</a>/// * `Err(Box&lt;dyn Error&gt;)` - If token encoding fails or config is not initialised.
 <a href=#130 id=130 data-nosnippet>130</a>///
 <a href=#131 id=131 data-nosnippet>131</a>/// # Errors
 <a href=#132 id=132 data-nosnippet>132</a>/// Returns an error if:
 <a href=#133 id=133 data-nosnippet>133</a>/// - JWT encoding fails (invalid secret or configuration)
 <a href=#134 id=134 data-nosnippet>134</a>/// - The configured JWT secret is missing or invalid
-<a href=#135 id=135 data-nosnippet>135</a>/// - Config has not been initialized via `Config::load()`
+<a href=#135 id=135 data-nosnippet>135</a>/// - Config has not been initialised via `Config::load()`
 <a href=#136 id=136 data-nosnippet>136</a>///
 <a href=#137 id=137 data-nosnippet>137</a>/// # Example
 <a href=#138 id=138 data-nosnippet>138</a>/// ```rust,no_run
@@ -166,7 +166,7 @@
 <a href=#166 id=166 data-nosnippet>166</a>///
 <a href=#167 id=167 data-nosnippet>167</a>/// Validates the token signature against the configured `JWT_SECRET` and checks expiration.
 <a href=#168 id=168 data-nosnippet>168</a>/// Returns the decoded claims if the token is valid, allowing the caller to access the user ID
-<a href=#169 id=169 data-nosnippet>169</a>/// and other claim data without re-parsing.
+<a href=#169 id=169 data-nosnippet>169</a>/// and other claim data without reparsing.
 <a href=#170 id=170 data-nosnippet>170</a>///
 <a href=#171 id=171 data-nosnippet>171</a>/// # Arguments
 <a href=#172 id=172 data-nosnippet>172</a>/// * `token` - The encoded JWT token string to verify.
@@ -181,7 +181,7 @@
 <a href=#181 id=181 data-nosnippet>181</a>/// - The signature does not match the configured secret
 <a href=#182 id=182 data-nosnippet>182</a>/// - The token has expired
 <a href=#183 id=183 data-nosnippet>183</a>/// - Required claims are missing
-<a href=#184 id=184 data-nosnippet>184</a>/// - Config has not been initialized via `Config::load()`
+<a href=#184 id=184 data-nosnippet>184</a>/// - Config has not been initialised via `Config::load()`
 <a href=#185 id=185 data-nosnippet>185</a>///
 <a href=#186 id=186 data-nosnippet>186</a>/// # Example
 <a href=#187 id=187 data-nosnippet>187</a>/// ```rust,no_run
@@ -256,7 +256,7 @@
 <a href=#256 id=256 data-nosnippet>256</a>        <span class="kw">let </span>token = encode(
 <a href=#257 id=257 data-nosnippet>257</a>            <span class="kw-2">&amp;</span>Header::default(),
 <a href=#258 id=258 data-nosnippet>258</a>            <span class="kw-2">&amp;</span>claims,
-<a href=#259 id=259 data-nosnippet>259</a>            <span class="kw-2">&amp;</span>EncodingKey::from_secret(secret.as_bytes()),
+<a href=#259 id=259 data-nosnippet>259</a>            <span class="kw-2">&amp;</span>EncodingKey::from_secret(secret.as_ref()).unwrap(),
 <a href=#260 id=260 data-nosnippet>260</a>        )
 <a href=#261 id=261 data-nosnippet>261</a>        .unwrap();
 <a href=#262 id=262 data-nosnippet>262</a>        <span class="macro">assert!</span>(verify_token(<span class="kw-2">&amp;</span>token).is_err());
@@ -278,7 +278,7 @@
 <a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>forged = encode(
 <a href=#279 id=279 data-nosnippet>279</a>            <span class="kw-2">&amp;</span>Header::default(),
 <a href=#280 id=280 data-nosnippet>280</a>            <span class="kw-2">&amp;</span>claims,
-<a href=#281 id=281 data-nosnippet>281</a>            <span class="kw-2">&amp;</span>EncodingKey::from_secret(<span class="string">b"attacker-secret"</span>),
+<a href=#281 id=281 data-nosnippet>281</a>            <span class="kw-2">&amp;</span>EncodingKey::from_secret(<span class="string">b"attacker-secret"</span>.as_ref()).unwrap(),
 <a href=#282 id=282 data-nosnippet>282</a>        )
 <a href=#283 id=283 data-nosnippet>283</a>        .unwrap();
 <a href=#284 id=284 data-nosnippet>284</a>        <span class="macro">assert!</span>(verify_token(<span class="kw-2">&amp;</span>forged).is_err());

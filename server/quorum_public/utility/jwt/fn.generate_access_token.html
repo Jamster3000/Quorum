@@ -13,14 +13,14 @@ Access tokens are short-lived and used for API request authentication.</p>
 <h2 id="returns"><a class="doc-anchor" href="#returns">§</a>Returns</h2>
 <ul>
 <li><code>Ok(String)</code> - The encoded JWT token string.</li>
-<li><code>Err(Box&lt;dyn Error&gt;)</code> - If token encoding fails or config is not initialized.</li>
+<li><code>Err(Box&lt;dyn Error&gt;)</code> - If token encoding fails or config is not initialised.</li>
 </ul>
 <h2 id="errors"><a class="doc-anchor" href="#errors">§</a>Errors</h2>
 <p>Returns an error if:</p>
 <ul>
 <li>JWT encoding fails (invalid secret or configuration)</li>
 <li>The configured JWT secret is missing or invalid</li>
-<li>Config has not been initialized via <code>Config::load()</code></li>
+<li>Config has not been initialised via <code>Config::load()</code></li>
 </ul>
 <h2 id="example"><a class="doc-anchor" href="#example">§</a>Example</h2>
 <div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>quorum_public::utility::jwt;

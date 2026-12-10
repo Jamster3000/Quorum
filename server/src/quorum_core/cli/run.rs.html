@@ -23,7 +23,7 @@
 <a href=#23 id=23 data-nosnippet>23</a>/// * `input` - A string slice that holds the command input.
 <a href=#24 id=24 data-nosnippet>24</a>///
 <a href=#25 id=25 data-nosnippet>25</a>/// # Returns
-<a href=#26 id=26 data-nosnippet>26</a>/// Returns `Some((name, raw_args))` such as `("db:table", "users, 2")`, or
+<a href=#26 id=26 data-nosnippet>26</a>/// `Some((name, raw_args))` such as `("db:table", "users, 2")`, or
 <a href=#27 id=27 data-nosnippet>27</a>/// `None` if the input is empty.
 <a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">fn </span>parse(input: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;(String, <span class="kw-2">&amp;</span>str)&gt; {
 <a href=#29 id=29 data-nosnippet>29</a>    <span class="kw">let </span>trimmed = input.trim();
@@ -122,7 +122,7 @@
 <a href=#122 id=122 data-nosnippet>122</a>/// Uses the `AdminSession` built struct to determine if the current session is valid and has admin privileges.
 <a href=#123 id=123 data-nosnippet>123</a>/// If not, it prints an error message and returns false, stopping the command from executing.
 <a href=#124 id=124 data-nosnippet>124</a>///
-<a href=#125 id=125 data-nosnippet>125</a>/// The intention of this functionality is so that if someone was to have gotten unauthorised access to the actively running server
+<a href=#125 id=125 data-nosnippet>125</a>/// The intention of this functionality is so that if someone was to have got unauthorised access to the actively running server
 <a href=#126 id=126 data-nosnippet>126</a>/// and try to run a command, this safeguards against them running anything dangerous or destructive without first authenticating as an admin user.
 <a href=#127 id=127 data-nosnippet>127</a>/// Which without the correct account information of the admin user, they are unable to do any serious harm.
 <a href=#128 id=128 data-nosnippet>128</a>///

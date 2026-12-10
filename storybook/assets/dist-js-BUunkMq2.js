@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";async function t(e,t={},n){return window.__TAURI_INTERNALS__.invoke(e,t,n)}function n(){return(n=e((()=>{})))()}async function r(e,n){await t(`plugin:opener|open_url`,{url:e,with:n})}function i(){return(i=e((()=>{n()})))()}export{r as n,i as t};
