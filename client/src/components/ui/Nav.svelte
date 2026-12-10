@@ -1,11 +1,6 @@
 <script lang="ts">
-    let {
-        links = [],
-        onLinkClick = undefined,
-    }: {
-        links?: { label: string; href: string }[];
-        onLinkClick?: (link: { label: string; href: string }) => void;
-    } = $props();
+    export let links: { label: string; href: string }[] = [];
+    export let onLinkClick: ((link: { label: string; href: string }) => void) | undefined = undefined;
 </script>
 
 <nav class="nav">
@@ -14,12 +9,12 @@
                 href={link.href}
                 class="nav-link"
                 data-testid={`nav-link-${link.href.replace('/', '')}`}
-                onclick={(e) => {
-                    if (onLinkClick) {
-                        e.preventDefault();
-                        onLinkClick(link);
-                    }
-                }}
+                on:click={(e) => {
+        if (onLinkClick) {
+          e.preventDefault();
+          onLinkClick(link);
+        }
+      }}
         >
             {link.label}
         </a>

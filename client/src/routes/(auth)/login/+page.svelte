@@ -13,20 +13,20 @@
     import type {LoginSuccess} from "#types/auth.ts";
     import Auth from "#lib/utils/Auth.svelte";
 
-    let username_or_email = $state('');
-    let password = $state('');
-    let formError = $state('');
-    let loading = $state(false);
-    let errorMessage = $state('');
-    let showAlert = $state(false);
-    let alertType = $state<'error' | 'success' | 'info' | 'warning' | undefined>('error');
+    let username_or_email = '';
+    let password = '';
+    let formError = '';
+    let loading: boolean = false;
+    let errorMessage = '';
+    let showAlert = false;
+    let alertType: 'error' | 'success' | 'info' | 'warning' | undefined = 'error';
 
-    let showNoEmailPopup = $state(false);
-    let backupCodes = $state<string[]>([]);
-    let copyButtonText = $state('Copy');
+    let showNoEmailPopup = false;
+    let backupCodes: string[] = [];
+    let copyButtonText = 'Copy';
 
-    let fromSignup = $derived(page.url.searchParams.get('created') === '1');
-    let fromPage = $derived(page.url.searchParams.get('from') || null);
+    $: fromSignup = page.url.searchParams.get('created') === '1';
+    $: fromPage = page.url.searchParams.get('from') || null;
 
     let errors = {
         username_or_email: '',
@@ -168,6 +168,7 @@
 
         URL.revokeObjectURL(downloadUrl);
     }
+
 </script>
 
 <Auth redirectTo="/home" shouldBeLoggedIn={false}/>
@@ -175,7 +176,7 @@
 <main class="page">
 
     <Dialog
-            isOpen={showNoEmailPopup}
+            bind:isOpen={showNoEmailPopup}
             fullscreen={true}
             closeOnBackdrop={false}
     >
@@ -196,7 +197,7 @@
                     <button
                             class="copy-backup-codes-button"
                             type="button"
-                            onclick={copyBackupCodes}
+                            on:click={copyBackupCodes}
                     >
                         {copyButtonText}
                     </button>
@@ -213,7 +214,7 @@
                 <button
                         class="download-backup-codes-button"
                         type="button"
-                        onclick={downloadBackupCodes}
+                        on:click={downloadBackupCodes}
                 >
                     Download backup codes
                 </button>
@@ -221,7 +222,7 @@
                 <button
                         class="backup-popup-button"
                         type="button"
-                        onclick={closeBackupCodesPopup}
+                        on:click={closeBackupCodesPopup}
                 >
                     I have saved these codes
                 </button>
@@ -256,7 +257,7 @@
         </div>
 
         <Card padding="xlarge" center={false}>
-            <form class="form" onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+            <form class="form" on:submit|preventDefault={handleSubmit}>
 
                 {#if errors.form}
                     <div class="form-error">{errors.form}</div>
