@@ -9,12 +9,12 @@
     import confetti from "@hiseb/confetti";
     import * as api from "#lib/api/index.ts";
 
-    let email = $state('');
-    let message = $state('');
-    let loading = $state(false);
-    let showAlert = $state(false);
-    let alertType = $state<'success' | 'error'>('error');
-    let alertMessage = $state('');
+    let email = '';
+    let message = '';
+    let loading = false;
+    let showAlert = false;
+    let alertType: 'success' | 'error' = 'error';
+    let alertMessage = '';
 
     /**
      * Displays confetti animation using Confetti.js library.
@@ -30,13 +30,26 @@
         const secondary = getComputedStyle(root).getPropertyValue('--secondary-colour').trim();
         const text = getComputedStyle(root).getPropertyValue('--text-colour').trim();
 
-        const tier = await api.getDevicePerformanceTier();
-        const count = tier === 'low' ? 50 : tier === 'medium' ? 150 : 250;
-
-        confetti({
-            count,
-            fade: true,
-            color: [primary, secondary, text],
+        await api.getDevicePerformanceTier().then(tier => {
+            if (tier === 'low') {
+                confetti({
+                    count: 50,
+                    fade: true,
+                    color: [primary, secondary, text],
+                });
+            } else if (tier === 'medium') {
+                confetti({
+                    count: 150,
+                    fade: true,
+                    color: [primary, secondary, text],
+                });
+            } else {
+                confetti({
+                    count: 250,
+                    fade: true,
+                    color: [primary, secondary, text],
+                });
+            }
         });
     }
 
@@ -55,16 +68,13 @@
         }
 
         loading = true;
-        try {
-            await showConfetti();
-            alertMessage = 'Thank you for your message. We will get back to you soon.';
-            alertType = 'success';
-            showAlert = true;
-            email = '';
-            message = '';
-        } finally {
-            loading = false;
-        }
+        await showConfetti();
+        alertMessage = 'Thank you for your message. We will get back to you soon.';
+        alertType = 'success';
+        showAlert = true;
+        email = '';
+        message = '';
+        loading = false;
     }
 </script>
 
@@ -78,7 +88,7 @@
         </div>
 
         <Card padding="xlarge" width="60%">
-            <form class="form" onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+            <form class="form" on:submit|preventDefault={handleSubmit}>
                 <Alert
                         type={alertType}
                         message={alertMessage}

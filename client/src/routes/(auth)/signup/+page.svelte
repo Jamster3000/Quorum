@@ -10,16 +10,16 @@
     import type {SignupSuccess} from "#types/auth.ts";
     import Auth from '#lib/utils/Auth.svelte';
 
-    let username = $state('');
-    let email = $state('');
-    let password = $state('');
-    let confirmPassword = $state('');
-    let agreedToTerms = $state(false);
-    let formError = $state('');
-    let loading = $state(false);
-    let errorMessage = $state('');
-    let showAlert = $state(false);
-    let alertType = $state<'error' | 'success' | 'info' | 'warning' | undefined>('error');
+    let username = '';
+    let email = '';
+    let password = '';
+    let confirmPassword = '';
+    let agreedToTerms = false;
+    let formError = '';
+    let loading: boolean = false;
+    let errorMessage = '';
+    let showAlert = false;
+    let alertType: 'error' | 'success' | 'info' | 'warning' | undefined = 'error';
 
     let errors = {
         username: '',
@@ -40,7 +40,7 @@
                 email,
                 password,
                 confirmPassword
-            );
+            )
 
             sessionStorage.removeItem('newAccountBackupCodes');
 
@@ -92,7 +92,7 @@
         </div>
 
         <Card padding="xlarge" center={false}>
-            <form class="form" onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+            <form class="form" on:submit|preventDefault={handleSubmit}>
                 {#if formError}
                     <div class="form-error">{formError}</div>
                 {/if}

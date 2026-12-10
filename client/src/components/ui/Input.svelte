@@ -1,47 +1,25 @@
 <script lang="ts">
     import {IconEye, IconEyeOff} from '@tabler/icons-svelte-runes';
 
-    let {
-        label = '',
-        type = 'text',
-        placeholder = '',
-        value = $bindable(''),
-        error = '',
-        helper = '',
-        disabled = false,
-        required = false,
-        password = false,
-        counter = false,
-        maxLength = undefined,
-        multiline = false,
-        id = crypto.randomUUID(),
-        onInput = undefined,
-        onBlur = undefined,
-        onFocus = undefined,
-    }: {
-        label?: string;
-        type?: 'text' | 'password' | 'email' | 'hidden' | 'number' | 'search' | 'tel' | 'url';
-        placeholder?: string;
-        value?: string;
-        error?: string;
-        helper?: string;
-        disabled?: boolean;
-        required?: boolean;
-        password?: boolean;
-        counter?: boolean;
-        maxLength?: number;
-        multiline?: boolean;
-        id?: string;
-        onInput?: (event: Event) => void;
-        onBlur?: (event: FocusEvent) => void;
-        onFocus?: (event: FocusEvent) => void;
-    } = $props();
+    export let label: string = '';
+    export let type: 'text' | 'password' | 'email' | 'hidden' | 'number' | 'search' | 'tel' | 'url' = 'text';
+    export let placeholder: string = '';
+    export let value: string = '';
+    export let error: string = '';
+    export let helper: string = '';
+    export let disabled: boolean = false;
+    export let required: boolean = false;
+    export let password: boolean = false;
+    export let counter: boolean = false;
+    export let maxLength: number | undefined = undefined;
+    export let multiline: boolean = false;
+    export let id: string = crypto.randomUUID();
 
-    let showPassword = $state(false);
+    let showPassword = false;
 
     const validTypes = ['text', 'password', 'email', 'hidden', 'number', 'search', 'tel', 'url'];
-    let safeType = $derived(validTypes.includes(type) ? type : 'text');
-    let inputType = $derived(password ? (showPassword ? 'text' : 'password') : safeType);
+    $: safeType = validTypes.includes(type) ? type : 'text';
+    $: inputType = password ? (showPassword ? 'text' : 'password') : safeType;
 </script>
 
 <div class="field">
@@ -54,18 +32,18 @@
 
     <div class="input-wrap" class:error={!!error} class:disabled class:multiline>
         {#if multiline}
-            <textarea
-                    {id}
-                    {placeholder}
-                    {disabled}
-                    {required}
-                    maxlength={maxLength}
-                    data-testid="textarea-field"
-                    bind:value
-                    oninput={onInput}
-                    onblur={onBlur}
-                    onfocus={onFocus}
-            ></textarea>
+      <textarea
+              {id}
+              {placeholder}
+              {disabled}
+              {required}
+              maxlength={maxLength}
+              data-testid="textarea-field"
+              bind:value
+              on:input
+              on:blur
+              on:focus
+      ></textarea>
         {:else}
             <input
                     {id}
@@ -76,16 +54,16 @@
                     maxlength={maxLength}
                     data-testid="input-field"
                     bind:value
-                    oninput={onInput}
-                    onblur={onBlur}
-                    onfocus={onFocus}
+                    on:input
+                    on:blur
+                    on:focus
             />
             {#if password}
                 <button
                         type="button"
                         class="eye-toggle"
                         data-testid="password-toggle"
-                        onclick={() => showPassword = !showPassword}
+                        on:click={() => showPassword = !showPassword}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                         {disabled}
                 >
@@ -101,9 +79,9 @@
 
     <div class="counter">
         {#if counter}
-            <span class="counter">
-                {value.length}{maxLength !== undefined ? ` / ${maxLength}` : ''}
-            </span>
+      <span class="counter">
+        {value.length}{maxLength !== undefined ? ` / ${maxLength}` : ''}
+      </span>
         {/if}
     </div>
 
