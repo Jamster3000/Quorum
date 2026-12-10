@@ -8,6 +8,8 @@
     import {onMount} from 'svelte';
     import Titlebar from '#components/app/Titlebar.svelte';
 
+    let {children} = $props();
+
     onMount(() => {
         listen('auth:refresh-failed', async () => {
             await clearAuthStore();
@@ -20,6 +22,6 @@
 
 {#key page.url.pathname}
     <div in:fade={{ duration: 300 }}>
-        <slot/>
+        {@render children()}
     </div>
 {/key}

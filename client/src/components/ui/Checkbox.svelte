@@ -1,16 +1,29 @@
 <script lang="ts">
     import {IconCheck} from '@tabler/icons-svelte-runes';
+    import type {Snippet} from 'svelte';
 
-    export let label: string = '';
-    export let ariaLabel: string = '';
-    export let checked: boolean = false;
-    export let disabled: boolean = false;
-    export let error: string = '';
-    export let id: string = crypto.randomUUID();
+    let {
+        label = '',
+        ariaLabel = '',
+        checked = $bindable(false),
+        disabled = false,
+        error = '',
+        id = crypto.randomUUID(),
+        onChange = undefined,
+        children,
+    }: {
+        label?: string;
+        ariaLabel?: string;
+        checked?: boolean;
+        disabled?: boolean;
+        error?: string;
+        id?: string;
+        onChange?: (event: Event) => void;
+        children?: Snippet;
+    } = $props();
 
-    $: computedAriaLabel = ariaLabel || label || 'Checkbox';
-
-    $: errorId = `${id}-error`;
+    let computedAriaLabel = $derived(ariaLabel || label || 'Checkbox');
+    let errorId = $derived(`${id}-error`);
 </script>
 
 <div class="checkbox-field">
@@ -20,22 +33,22 @@
                 {disabled}
                 type="checkbox"
                 bind:checked
-                on:change
+                onchange={onChange}
                 aria-label={computedAriaLabel}
                 aria-invalid={error ? 'true' : 'false'}
                 aria-describedby={error ? errorId : undefined}
         />
 
-        <div class="box" class:checked aria-hidden="true">
+        <span class="box" class:checked aria-hidden="true">
             {#if checked}
                 <IconCheck size={18} color="white" style="position: relative; z-index: 1;"/>
             {/if}
-        </div>
+        </span>
 
         <span class="label-text">
-      {#if label}{label}{/if}
-            <slot/>
-    </span>
+            {#if label}{label}{/if}
+            {@render children?.()}
+        </span>
     </label>
 
     {#if error}
@@ -73,27 +86,27 @@
         border-radius: 6px;
         border: 2px solid var(--border-colour);
         background: var(--background-colour);
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         vertical-align: middle;
-        text-align: center;
-        line-height: 20px;
         transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
         position: relative;
-        overflow: hidden;
         box-sizing: border-box;
     }
 
     .box::before {
         content: '';
         position: absolute;
-        inset: 0;
+        inset: -2px;
         background: var(--primary-colour);
         transform: scale(0);
-        border-radius: 4px;
+        border-radius: 6px;
         transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .box.checked {
+        background: var(--primary-colour);
         border-color: var(--primary-colour);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-colour) 15%, transparent);
     }
