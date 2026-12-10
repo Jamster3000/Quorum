@@ -27,14 +27,14 @@
 <Story name="Character Count" args={{ label: "Enter the entire works of shakespere", counter: true}} {template}/>
 <Story name="Multiline" args={{ label: "Enter the entire works of shakespere", multiline: true}} {template}/>
 
-<Story 
-  name="Max Character" 
-  args={{ 
-      type: 'text', 
+<Story
+        name="Max Character"
+        args={{
+      type: 'text',
       max: 5,
       label: "Max character input",
   }}
-  play={async ({ canvas, userEvent }) => {
+        play={async ({ canvas, userEvent }) => {
     const input = canvas.getByTestId('input-field');
     await userEvent.clear(input);
     await userEvent.type(input, 'hello');
@@ -42,17 +42,17 @@
   }}
 />
 
-<Story 
-  name="Password Toggle" 
-  args={{ 
-      type: 'password', 
+<Story
+        name="Password Toggle"
+        args={{
+      type: 'password',
       password: true,
       label: "Password input with toggle",
   }}
-  play={async ({ canvas, userEvent }) => {
+        play={async ({ canvas, userEvent }) => {
     const input = canvas.getByTestId('input-field');
     const toggle = canvas.getByTestId('password-toggle');
-    
+
     expect(input).toHaveAttribute('type', 'password');
     await userEvent.click(toggle);
     expect(input).toHaveAttribute('type', 'text');

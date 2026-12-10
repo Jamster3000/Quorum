@@ -8,3 +8,4 @@ node_modules
 acl-manifests.json
 desktop-schema.json
 windows-schema.json
+/client/build/

@@ -1,21 +1,35 @@
 <script lang="ts">
-    export let href: string | undefined = undefined;
-    export let variant: 'primary' | 'secondary' | 'transparent' = 'primary';
-    export let type: 'button' | 'submit' = 'button';
-    export let disabled: boolean = false;
-    export let fontSize: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge' = 'medium';
-    export let iconOnly: boolean = false;
-    export let ariaLabel: string = '';
+    let {
+        href = undefined,
+        variant = 'primary',
+        type = 'button',
+        disabled = false,
+        fontSize = 'medium',
+        iconOnly = false,
+        ariaLabel = '',
+        onClick = undefined,
+        children,
+    }: {
+        href?: string;
+        variant?: 'primary' | 'secondary' | 'transparent';
+        type?: 'button' | 'submit';
+        disabled?: boolean;
+        fontSize?: 'xsmall' | 'small' | 'medium' | 'large' | 'xlarge';
+        iconOnly?: boolean;
+        ariaLabel?: string;
+        onClick?: (event: MouseEvent) => void;
+        children?: import('svelte').Snippet;
+    } = $props();
 </script>
 
 {#if href}
     <a {href} class="btn {variant} {fontSize}" class:disabled class:iconOnly aria-label={ariaLabel || 'Link'}>
-        <span class="btn-text"><slot/></span>
+        <span class="btn-text">{@render children?.()}</span>
     </a>
 {:else}
-    <button {type} {disabled} class="btn {variant} {fontSize}" class:iconOnly on:click
+    <button {type} {disabled} class="btn {variant} {fontSize}" class:iconOnly onclick={onClick}
             aria-label={ariaLabel || 'Button'}>
-        <span class="btn-text"><slot/></span>
+        <span class="btn-text">{@render children?.()}</span>
     </button>
 {/if}
 

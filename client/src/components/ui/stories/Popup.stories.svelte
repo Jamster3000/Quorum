@@ -23,14 +23,14 @@
 <Story name="Fullscreen" args={{ isOpen: true, fullscreen: true }} {template}/>
 <Story name="Close on backdrop click" args={{ isOpen: true, closeOnBackdrop: true }} {template}/>
 
-<Story 
-  name="Backdrop Close" 
-  args={{ 
-    isOpen: true, 
+<Story
+        name="Backdrop Close"
+        args={{
+    isOpen: true,
     closeOnBackdrop: true,
     onClose: fn()
   }}
-  play={async ({ canvas, userEvent, args }) => {
+        play={async ({ canvas, userEvent, args }) => {
     const backdrop = canvas.getByTestId('popup-backdrop');
     await userEvent.click(backdrop);
     expect(args.onClose).toHaveBeenCalled();
